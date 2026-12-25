@@ -1,0 +1,7 @@
+{"streams":[
+{"name":"Torrentio\n4k HDR","title":"Fight.Club.1999.2160p.UHD.BluRay.x265\n👤 125 💾 15.2 GB ⚙️ ThePirateBay\nMulti Subs","infoHash":"ABCDEF0123456789ABCDEF0123456789ABCDEF01","fileIdx":0,"behaviorHints":{"bingeGroup":"torrentio|4k","filename":"Fight.Club.1999.2160p.mkv"},"sources":["tracker:udp://tracker.opentrackr.org:1337/announce","dht:ABCDEF0123456789ABCDEF0123456789ABCDEF01"]},
+{"name":"Torrentio\n1080p","title":"Fight Club 1999 1080p BluRay\n👤 800 💾 2.1 GB ⚙️ YTS","infoHash":"1111111111111111111111111111111111111111","behaviorHints":{"filename":"Fight.Club.1080p.mp4"},"sources":["tracker:udp://open.demonii.com:1337/announce"]},
+{"name":"Torrentio\n720p","title":"Fight Club 720p\n👤 0 💾 900 MB ⚙️ 1337x","infoHash":"2222222222222222222222222222222222222222"},
+{"name":"Torrentio\n1080p","title":"Fight Club 1080p dup\n👤 50 💾 3 GB ⚙️ RARBG","infoHash":"1111111111111111111111111111111111111111"},
+{"name":"[RD+] Torrentio\n1080p","title":"debrid only, no hash\n👤 10 💾 1 GB","url":"https://example.com/x"}
+]}

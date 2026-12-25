@@ -1,0 +1,129 @@
+name: Android CI
+
+on:
+  # Manual trigger (workflow_dispatch) - you can run this from GitHub's Actions tab
+  workflow_dispatch:
+
+  # Automatic triggers on push/pull_request
+  # Changes that can't affect the APK don't start a build (saves Actions minutes).
+  push:
+    branches: [ "main", "develop" ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+  pull_request:
+    branches: [ "main" ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+
+# Optional: Concurrency prevents multiple builds from running simultaneously
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle  # reuse downloaded dependencies and the Gradle wrapper between runs
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: ./gradlew testDebugUnitTest
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/
+          retention-days: 3
+
+      - name: Build with Gradle
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          ./gradlew assembleDebug
+
+      # ------------ APK Validation & Upload ------------
+      
+      - name: Validate & Prepare APK Artifacts
+        id: apk
+        run: |
+          APK_DIR="app/build/outputs/apk/debug"
+
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$AAPT" ]; then
+            echo "Error: aapt not found in $ANDROID_HOME/build-tools"
+            exit 1
+          fi
+
+          # ABI splits: app-<abi>-<variant>.apk, plus app-universal-<variant>.apk.
+          pick() { ls "$APK_DIR"/*-"$1"-*.apk 2>/dev/null | head -n 1; }
+
+          UNIVERSAL=$(pick universal)
+          if [ -z "$UNIVERSAL" ] || [ ! -s "$UNIVERSAL" ]; then
+            echo "Error: universal APK not found in $APK_DIR"
+            exit 1
+          fi
+          VERSION_NAME=$("$AAPT" dump badging "$UNIVERSAL" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p" | head -n 1)
+          if [ -z "$VERSION_NAME" ]; then
+            echo "Error: could not read versionName from $UNIVERSAL"
+            exit 1
+          fi
+
+          # build/artifacts is what the workflow artifact uploads: arm64 only (the phones), to keep it small.
+          mkdir -p build/artifacts
+          for ABI in universal arm64-v8a x86_64; do
+            SRC=$(pick "$ABI")
+            if [ -z "$SRC" ] || [ ! -s "$SRC" ]; then
+              echo "Error: $ABI APK not found or empty in $APK_DIR"
+              exit 1
+            fi
+            NAME="dutchman-${VERSION_NAME}-${ABI}.apk"
+            if [ "$ABI" = "arm64-v8a" ]; then cp "$SRC" "build/artifacts/$NAME"; fi
+          done
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=dutchman-${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### APK sizes (${VERSION_NAME})"
+            echo
+            echo "| APK | Size |"
+            echo "| --- | --- |"
+            for APK in "$APK_DIR"/*.apk; do
+              echo "| $(basename "$APK") | $(du -h "$APK" | cut -f1) |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Debug APKs are for testing only, so they never go on the Releases page (see release.yml).
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.apk.outputs.artifact_name }}
+          path: build/artifacts/*.apk
+          compression-level: 0
+          retention-days: 3

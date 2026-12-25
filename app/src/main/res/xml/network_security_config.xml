@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+      Casting talks plain HTTP to a TV on the local network (SSDP description, SOAP control), and the TV fetches the
+      stream over plain HTTP from this phone. A TV's address is not known in advance and domain-config cannot match an
+      IP range, so cleartext is allowed. Every internet service the app uses is https.
+    -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Dutchman" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/dutchman_background</item>
+        <item name="android:colorBackground">@color/dutchman_background</item>
+        <item name="android:statusBarColor">@color/dutchman_background</item>
+        <item name="android:navigationBarColor">@color/dutchman_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- Shown while the app starts. The launcher drawing keeps the wheel inside the circle Android 12+ cuts out. -->
+    <style name="Theme.Dutchman.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/dutchman_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Dutchman</item>
+        <item name="android:statusBarColor">@color/dutchman_background</item>
+        <item name="android:navigationBarColor">@color/dutchman_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
