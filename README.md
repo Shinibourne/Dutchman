@@ -1,0 +1,79 @@
+<p align="center"><img src="docs/images/banner.png" alt="Dutchman: movies, shows and anime on Android"></p>
+
+<p align="center">
+  <a href="https://github.com/Shinibourne/Dutchman/releases/latest"><b>Download</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="#build-it-yourself">Build it</a> ·
+  <a href="https://ko-fi.com/alfredojohnsonog">Support on Ko-fi</a>
+</p>
+
+Dutchman is a free, open-source Android app for browsing movies, TV shows and anime and streaming them from torrents, on your phone or on your TV.
+
+<p align="center"><img src="docs/images/screens.webp" width="640" alt="A movie page, the remote shown while casting to a TV, and the video player"></p>
+
+## Features
+
+- **Movies, TV, anime and Asian titles** in one place, with search and filters
+- **Plays while it downloads.** Sources show their quality, size and number of seeders
+- **Resume and next episode.** Pick up where you stopped, with optional autoplay
+- **Two built-in players.** ExoPlayer first, VLC for the formats it can't handle
+- **Audio and subtitle tracks**, with your preferred languages picked for you
+- **Cast to a DLNA TV** and use the phone as the remote. Tested on LG webOS
+- **TorBox and Premiumize** support, if you have an account (Premiumize is untested)
+- **Stash and history** kept on your phone, with backup and restore
+- **Mobile data warning**, so a movie doesn't use up your plan
+
+No ads and no sign-up.
+
+## Install
+
+Needs Android 7.0 or newer.
+
+1. Open the [latest release](https://github.com/Shinibourne/Dutchman/releases/latest) on your phone.
+2. Download the file that ends in **`arm64-v8a.apk`**. It fits almost every phone. If it won't install, use `universal`.
+3. Open it, and allow your browser to install apps if Android asks.
+
+The app checks for new versions once a day and tells you when there is one. You can turn that off in Settings.
+
+Only download Dutchman from this page. Every release is signed with the same key, whose SHA-256 fingerprint is:
+
+```
+71:4E:4A:85:B5:01:48:B8:64:68:E8:AE:9B:1D:A0:BD:06:7A:76:E8:56:D2:57:45:D0:41:BF:08:3D:31:DE:14
+```
+
+## Good to know
+
+- **Dutchman hosts no video.** It searches public torrent indexes that this project doesn't run or control.
+- **What you watch is your responsibility.** Only stream what you're allowed to where you live. Many films are free to share, like [Sintel](https://durian.blender.org/), the one in the screenshots.
+- **Torrents aren't private.** Other people sharing the same torrent can see your IP address, and you upload while you watch.
+- **Crash reports stay on your phone** unless you export the log and share it yourself.
+
+## Problems and ideas
+
+[Open an issue](https://github.com/Shinibourne/Dutchman/issues/new/choose). For a bug, attach the file from **Settings > Export logs**. Keys and links are removed from it, but look through it before you post it.
+
+## Build it yourself
+
+You need JDK 17, the Android SDK and a free [TMDB API key](https://www.themoviedb.org/settings/api).
+
+```
+git clone https://github.com/Shinibourne/Dutchman.git
+cd Dutchman
+echo "TMDB_API_KEY=your_key" >> local.properties
+./gradlew assembleDebug
+```
+
+The APKs end up in `app/build/outputs/apk/debug`. A debug build installs next to the released app.
+
+## Support
+
+Dutchman is free and stays free. If you like it, you can [support its development on Ko-fi](https://ko-fi.com/alfredojohnsonog).
+
+## Credits and licence
+
+- Movie and TV data from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB.
+- Anime data from [AniList](https://anilist.co/).
+- Built on [libtorrent](https://www.libtorrent.org/), [libtorrent4j](https://github.com/aldenml/libtorrent4j), [VLC](https://www.videolan.org/vlc/) and [ExoPlayer](https://github.com/androidx/media). The full list is in the app, under **Settings > Open-source licences**.
+- The screenshots show *Sintel*, © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+Dutchman is licensed under the [GNU GPL 3.0](LICENSE). You may use, change and share it, as long as versions you share stay under the same licence with their source code. It comes with no warranty.

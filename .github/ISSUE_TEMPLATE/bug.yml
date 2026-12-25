@@ -1,0 +1,39 @@
+name: Something isn't working
+description: A crash, a video that won't play, casting trouble or anything else that's broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please don't post links to copyrighted films or shows, or your TorBox or Premiumize key.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Dutchman version
+      description: Settings > Version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Redmi 15C, Android 16
+    validations:
+      required: true
+  - type: input
+    id: tv
+    attributes:
+      label: TV model
+      description: Only for casting problems
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Attach the file from Settings > Export logs. Keys and links are removed from it, but check it before you post it.

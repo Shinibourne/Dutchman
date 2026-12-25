@@ -101,7 +101,7 @@ private val PillScrim = Background.copy(alpha = 0.7f)
 private data class SkipFeedback(val zone: TapZone, val token: Int)
 
 /**
- * Shared overlay for both backends, laid out like docs/design/Player.dc.html: back, two-line title, peers pill and
+ * Shared overlay for both backends, laid out as back, two-line title, peers pill and
  * the tracks and settings buttons on top; -10 s / play-pause / +10 s in the centre; seek bar, time, backend badge and
  * the next-episode pill at the bottom. A single tap shows or hides it, a double tap on the left or right third seeks
  * by 10 s, a vertical swipe changes brightness (left half) or volume (right half), and it hides itself after 3 s
