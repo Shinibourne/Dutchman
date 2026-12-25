@@ -87,7 +87,7 @@ private val PlayerChoices = listOf(
     PlayerMode.VLC_ONLY to "VLC"
 )
 
-/** "Captain's quarters". Layout follows docs/design/Settings.dc.html, limited to the rows that work today. */
+/** "Captain's quarters". Only rows that work today. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: SettingsViewModel = viewModel()) {
     val quality by viewModel.preferredQuality.collectAsState()

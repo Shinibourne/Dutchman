@@ -1,0 +1,11 @@
+name: Idea
+description: Something you'd like Dutchman to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Tell us what you want to do and why it's awkward today.
+    validations:
+      required: true
