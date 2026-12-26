@@ -8,8 +8,12 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.shinibourne.dutchman.data.playback.TrackDefaults
 import com.shinibourne.dutchman.ui.screens.PlayerPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -268,6 +272,20 @@ class VlcBackend(
 
     @Composable
     override fun Surface(modifier: Modifier) {
+        // Android destroys the surface when the app goes to the background, and LibVLC then drops its views without
+        // telling. They have to be attached again on return, or only the sound comes back.
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        DisposableEffect(lifecycle) {
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> videoLayout?.let(::attachWhenSized)
+                    Lifecycle.Event.ON_STOP -> detachFromPlayer()
+                    else -> Unit
+                }
+            }
+            lifecycle.addObserver(observer)
+            onDispose { lifecycle.removeObserver(observer) }
+        }
         AndroidView(
             factory = { ctx ->
                 VLCVideoLayout(ctx).also { layout ->
@@ -285,7 +303,7 @@ class VlcBackend(
      * "Invalid surface size" and create a 0x0 surface.
      */
     private fun attachWhenSized(layout: VLCVideoLayout) {
-        if (released) return
+        if (released || viewsAttached || layoutListener != null) return
         if (layout.width > 0 && layout.height > 0) {
             attachNow(layout)
             return
@@ -335,8 +353,13 @@ class VlcBackend(
     }
 
     private fun detachViews() {
-        val layout = videoLayout ?: return
-        layoutListener?.let { layout.removeOnLayoutChangeListener(it) }
+        detachFromPlayer()
+        videoLayout = null
+    }
+
+    /** Lets go of the views but keeps the layout, so [attachWhenSized] can attach it again. */
+    private fun detachFromPlayer() {
+        layoutListener?.let { videoLayout?.removeOnLayoutChangeListener(it) }
         layoutListener = null
         if (viewsAttached) {
             try {
@@ -345,7 +368,6 @@ class VlcBackend(
             }
             viewsAttached = false
         }
-        videoLayout = null
     }
 
     private fun onEvent(event: MediaPlayer.Event) {
