@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.update
 
+import com.shinibourne.dutchman.data.update.GitLabReleaseDto
 import com.shinibourne.dutchman.data.update.Release
 import com.shinibourne.dutchman.data.update.ReleaseDto
 import com.squareup.moshi.Moshi
@@ -45,5 +46,20 @@ class ReleaseTest {
         assertNull(Release.update(dto, "1.10.0", listOf("arm64-v8a"), "github.com"))
         assertNull(Release.update(dto, "0.4.0", listOf("arm64-v8a"), "example.org"))
         assertNull(Release.update(ReleaseDto(), "0.4.0", listOf("arm64-v8a"), "github.com"))
+    }
+
+    @Test fun readsGitLabsAnswer() {
+        val packages = "https://gitlab.com/api/v4/projects/dutchman-app%2Fdutchman/packages/generic/dutchman/1.0.2"
+        val release = Moshi.Builder().add(KotlinJsonAdapterFactory()).build().adapter(GitLabReleaseDto::class.java).fromJson(
+            """{"tag_name":"v1.0.2","name":"Dutchman 1.0.2","description":"- Backup\n\n---\n\nWhich file?","assets":{"count":6,
+                "sources":[{"format":"zip","url":"https://gitlab.com/x.zip"}],"links":[
+                {"id":1,"name":"dutchman-1.0.2-arm64-v8a.apk","url":"$packages/dutchman-1.0.2-arm64-v8a.apk","link_type":"package"}]},
+                "_links":{"self":"https://gitlab.com/dutchman-app/dutchman/-/releases/v1.0.2"}}"""
+        )!!.toRelease()
+        val update = Release.update(release, "1.0.1", listOf("arm64-v8a"), "gitlab.com")!!
+        assertEquals("$packages/dutchman-1.0.2-arm64-v8a.apk", update.url)
+        assertEquals("- Backup", update.notes)
+        assertEquals("https://gitlab.com/dutchman-app/dutchman/-/releases/v1.0.2",
+            Release.update(release, "1.0.1", listOf("x86"), "gitlab.com")?.url)
     }
 }

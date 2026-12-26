@@ -114,12 +114,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** An update opens the same dialog as the daily check. */
-    fun checkForUpdate() {
+    fun checkForUpdate(backupOnly: Boolean = false) {
         if (_checkingUpdate.value) return
         _checkingUpdate.value = true
         viewModelScope.launch {
             try {
-                when (UpdateChecker.checkNow()) {
+                when (UpdateChecker.checkNow(backupOnly)) {
                     is UpdateResult.Available -> Unit
                     UpdateResult.UpToDate -> say("You have the latest version")
                     UpdateResult.NoRelease -> say("No release has been published yet")

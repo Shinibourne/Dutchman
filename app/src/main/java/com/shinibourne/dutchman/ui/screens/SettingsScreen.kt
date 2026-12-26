@@ -210,7 +210,7 @@ fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: Settin
                     title = "Check now",
                     value = if (checkingUpdate) "Checking…" else null,
                     enabled = !checkingUpdate,
-                    onClick = viewModel::checkForUpdate
+                    onClick = { viewModel.checkForUpdate() }
                 )
                 RowDivider()
                 SettingsRow(title = "Build type", value = BuildConfig.BUILD_TYPE)
@@ -229,6 +229,12 @@ fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: Settin
                 )
                 Note("Includes the last crash. Keys and links are removed.")
                 if (BuildConfig.DEBUG) {
+                    RowDivider()
+                    SettingsRow(
+                        title = "Check the backup site (debug builds only)",
+                        enabled = !checkingUpdate,
+                        onClick = { viewModel.checkForUpdate(backupOnly = true) }
+                    )
                     RowDivider()
                     SettingsRow(
                         title = "Test crash (debug builds only)",

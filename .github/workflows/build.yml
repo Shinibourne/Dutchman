@@ -120,7 +120,9 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Debug APKs are for testing only, so they never go on the Releases page (see release.yml).
+      # After a merge the pull request's own build is still there, so main keeps none.
       - name: Upload APK artifact
+        if: github.event_name != 'push'
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.apk.outputs.artifact_name }}
