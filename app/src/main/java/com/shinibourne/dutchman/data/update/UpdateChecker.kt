@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okio.BufferedSource
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -32,18 +33,22 @@ object UpdateChecker {
     private const val DAY_MS = 24 * 60 * 60 * 1000L
 
     /** Where a release is looked for ([host] serves its links). The next one is asked only when one doesn't answer. */
-    private class Source(val api: String, val host: String)
+    private class Source(val api: String, val host: String, val read: (BufferedSource) -> ReleaseDto?)
 
     private val sources = listOf(
-        Source("https://api.github.com/repos/Shinibourne/Dutchman/releases/latest", "github.com")
+        Source("https://api.github.com/repos/Shinibourne/Dutchman/releases/latest", "github.com") {
+            moshi.adapter(ReleaseDto::class.java).fromJson(it)
+        },
+        // The backup, filled by .github/workflows/mirror.yml whenever a release is published.
+        Source("https://gitlab.com/api/v4/projects/dutchman-app%2Fdutchman/releases/permalink/latest", "gitlab.com") {
+            moshi.adapter(GitLabReleaseDto::class.java).fromJson(it)?.toRelease()
+        }
     )
 
     private val client by lazy {
         OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
     }
-    private val adapter by lazy {
-        Moshi.Builder().add(KotlinJsonAdapterFactory()).build().adapter(ReleaseDto::class.java)
-    }
+    private val moshi by lazy { Moshi.Builder().add(KotlinJsonAdapterFactory()).build() }
 
     private val _prompt = MutableStateFlow<Update?>(null)
 
@@ -65,24 +70,23 @@ object UpdateChecker {
         }
     }
 
-    /** "Check now": always asks, and shows a version even after "Later". */
-    suspend fun checkNow(): UpdateResult = check().also { if (it is UpdateResult.Available) _prompt.value = it.update }
+    /** "Check now": always asks, and shows a version even after "Later". [backupOnly] is for testing the backup. */
+    suspend fun checkNow(backupOnly: Boolean = false): UpdateResult = check(if (backupOnly) sources.drop(1) else sources).also { if (it is UpdateResult.Available) _prompt.value = it.update }
 
     fun close() {
         _prompt.value = null
     }
 
-    private suspend fun check(): UpdateResult = withContext(Dispatchers.IO) {
-        var noRelease = false
-        for (source in sources) {
+    private suspend fun check(from: List<Source> = sources): UpdateResult = withContext(Dispatchers.IO) {
+        var failed = false
+        for (source in from) {
             try {
                 val request = Request.Builder().url(source.api).header("Accept", "application/json").build()
                 client.newCall(request).execute().use { response ->
-                    if (response.code == 404) {
-                        noRelease = true
-                    } else {
+                    // 404: nothing published there, or the project is gone. Either way the next one may know more.
+                    if (response.code != 404) {
                         if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                        val dto = adapter.fromJson(response.body!!.source()) ?: throw IOException("empty answer")
+                        val dto = source.read(response.body!!.source()) ?: throw IOException("empty answer")
                         val update = Release.update(
                             dto, BuildConfig.VERSION_NAME, Build.SUPPORTED_ABIS.toList(), source.host
                         )
@@ -92,9 +96,10 @@ object UpdateChecker {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                failed = true
                 Log.w(TAG, "Check failed at ${source.host}: ${e.javaClass.simpleName} ${e.message}")
             }
         }
-        if (noRelease) UpdateResult.NoRelease else UpdateResult.Failed
+        if (failed) UpdateResult.Failed else UpdateResult.NoRelease
     }
 }

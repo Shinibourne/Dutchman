@@ -3,7 +3,7 @@ package com.shinibourne.dutchman.data.update
 import com.squareup.moshi.Json
 import java.net.URI
 
-/** The fields used of a "latest release" answer. GitHub, Gitea and Forgejo (Codeberg) use the same names. */
+/** The fields used of GitHub's "latest release" answer. */
 data class ReleaseDto(
     @Json(name = "tag_name") val tag: String? = null,
     @Json(name = "html_url") val page: String? = null,
@@ -15,6 +15,20 @@ data class AssetDto(
     val name: String? = null,
     @Json(name = "browser_download_url") val url: String? = null
 )
+
+/** The same from GitLab, which names them differently. */
+data class GitLabReleaseDto(
+    @Json(name = "tag_name") val tag: String? = null,
+    val description: String? = null,
+    val assets: Assets? = null,
+    @Json(name = "_links") val pages: Pages? = null
+) {
+    data class Assets(val links: List<Link>? = null)
+    data class Link(val name: String? = null, val url: String? = null)
+    data class Pages(val self: String? = null)
+
+    fun toRelease() = ReleaseDto(tag, pages?.self, description, assets?.links?.map { AssetDto(it.name, it.url) })
+}
 
 /** A published version newer than the installed one. [url] opens in the browser: the APK for this phone, or the page. */
 data class Update(val version: String, val notes: String, val url: String)

@@ -35,7 +35,7 @@ Needs Android 7.0 or newer.
 
 The app checks for new versions once a day and tells you when there is one. You can turn that off in Settings.
 
-Only download Dutchman from this page. Every release is signed with the same key, whose SHA-256 fingerprint is:
+Only download Dutchman from this page or its [backup on GitLab](https://gitlab.com/dutchman-app/dutchman), where the app also looks if GitHub is down. Every release is signed with the same key, whose SHA-256 fingerprint is:
 
 ```
 71:4E:4A:85:B5:01:48:B8:64:68:E8:AE:9B:1D:A0:BD:06:7A:76:E8:56:D2:57:45:D0:41:BF:08:3D:31:DE:14
