@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +26,8 @@ private const val NO_DATA_HINT_MS = 30_000L
 @Composable
 fun StreamStartDialog(
     status: StreamStatus,
+    /** What is starting, e.g. "Title · S1 E2". */
+    playing: String?,
     onCancel: () -> Unit,
     onBackToSources: () -> Unit = onCancel
 ) {
@@ -47,6 +50,15 @@ fun StreamStartDialog(
         title = { Text(if (isError) "Stream failed" else "Starting stream") },
         text = {
             Column {
+            if (playing != null) {
+                Text(
+                    playing,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
             Text(
                 if (isError) {
                     status.error ?: "Unknown error"
