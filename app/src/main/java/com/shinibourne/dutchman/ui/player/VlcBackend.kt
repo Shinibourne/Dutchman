@@ -8,8 +8,12 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.shinibourne.dutchman.data.playback.TrackDefaults
 import com.shinibourne.dutchman.ui.screens.PlayerPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,6 +74,9 @@ class VlcBackend(
     private var currentUrl: String? = null
     private var videoLayout: VLCVideoLayout? = null
     private var viewsAttached = false
+
+    /** The surface the open input drew on is gone; [play] opens the stream again on the new one. */
+    private var surfaceLost = false
     private var layoutListener: View.OnLayoutChangeListener? = null
 
     // Seek watchdog: a seek must produce a TimeChanged near its target, see VlcSeekPolicy.
@@ -114,6 +121,7 @@ class VlcBackend(
         cancelSeekWatch()
         restoreAudioId = null
         restoreSpuId = null
+        surfaceLost = false
         openMedia(vlc, player, url, startPositionMs.coerceAtLeast(0L))
     }
 
@@ -144,6 +152,11 @@ class VlcBackend(
     override fun play() {
         if (released) return
         playWanted = true
+        if (surfaceLost) {
+            surfaceLost = false
+            reopenAt(_position.value, "back from the background") // plays: playWanted is set
+            return
+        }
         mediaPlayer?.play()
     }
 
@@ -158,6 +171,7 @@ class VlcBackend(
         val player = mediaPlayer ?: return
         val target = positionMs.coerceAtLeast(0L)
         _position.value = target
+        if (surfaceLost) return // play() opens the stream there
         val seekable = isSeekableNow(player)
         when (VlcSeekPolicy.evaluate(seekable, target, lastTimeMs = null, elapsedMs = 0L)) {
             VlcSeekPolicy.Decision.REOPEN -> reopenAt(target, "not seekable")
@@ -212,14 +226,15 @@ class VlcBackend(
     }
 
     /**
-     * Fallback when LibVLC can't seek the input: open the same URL again with `:start-time` at [targetMs].
+     * Opens the same URL again with `:start-time` at [targetMs]: the fallback when LibVLC can't seek the input, and the
+     * way to get the picture back after the surface was lost.
      * Keeps the play/pause state, the selected audio track and the subtitle choice.
      */
     private fun reopenAt(targetMs: Long, reason: String) {
         val vlc = libVlc ?: return
         val player = mediaPlayer ?: return
         val url = currentUrl ?: return
-        Log.w(TAG, "Seek fallback ($reason): re-opening at ${targetMs} ms")
+        Log.w(TAG, "Re-opening at ${targetMs} ms ($reason)")
         cancelSeekWatch()
         try {
             restoreAudioId = player.getAudioTrack().takeIf { it >= 0 }
@@ -268,6 +283,20 @@ class VlcBackend(
 
     @Composable
     override fun Surface(modifier: Modifier) {
+        // Android destroys the surface when the app goes to the background. An open input never draws on a new one,
+        // even with the views attached again: only its sound comes back. So the next play() opens the stream again.
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        DisposableEffect(lifecycle) {
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> videoLayout?.let(::attachWhenSized)
+                    Lifecycle.Event.ON_STOP -> onBackground()
+                    else -> Unit
+                }
+            }
+            lifecycle.addObserver(observer)
+            onDispose { lifecycle.removeObserver(observer) }
+        }
         AndroidView(
             factory = { ctx ->
                 VLCVideoLayout(ctx).also { layout ->
@@ -285,7 +314,7 @@ class VlcBackend(
      * "Invalid surface size" and create a 0x0 surface.
      */
     private fun attachWhenSized(layout: VLCVideoLayout) {
-        if (released) return
+        if (released || viewsAttached || layoutListener != null) return
         if (layout.width > 0 && layout.height > 0) {
             attachNow(layout)
             return
@@ -335,8 +364,22 @@ class VlcBackend(
     }
 
     private fun detachViews() {
-        val layout = videoLayout ?: return
-        layoutListener?.let { layout.removeOnLayoutChangeListener(it) }
+        detachFromPlayer()
+        videoLayout = null
+    }
+
+    private fun onBackground() {
+        // Nothing to bring back before the stream was opened or after it ended.
+        if (viewsAttached && currentMedia != null && _bufferingState.value != BufferingState.ENDED) {
+            surfaceLost = true
+            cancelSeekWatch() // a seek still under way: [position] already holds its target
+        }
+        detachFromPlayer()
+    }
+
+    /** Lets go of the views but keeps the layout, so [attachWhenSized] can attach it again. */
+    private fun detachFromPlayer() {
+        layoutListener?.let { videoLayout?.removeOnLayoutChangeListener(it) }
         layoutListener = null
         if (viewsAttached) {
             try {
@@ -345,7 +388,6 @@ class VlcBackend(
             }
             viewsAttached = false
         }
-        videoLayout = null
     }
 
     private fun onEvent(event: MediaPlayer.Event) {
@@ -381,6 +423,7 @@ class VlcBackend(
             MediaPlayer.Event.LengthChanged -> _duration.value = event.lengthChanged.takeIf { it > 0 } ?: -1L
             MediaPlayer.Event.TimeChanged -> {
                 val time = event.timeChanged
+                if (surfaceLost) return
                 _position.value = time
                 if (seekTargetMs >= 0 &&
                     VlcSeekPolicy.evaluate(true, seekTargetMs, time, 0L) == VlcSeekPolicy.Decision.CONFIRMED
@@ -396,7 +439,10 @@ class VlcBackend(
                 maybeApplyDefaultSubtitles(time)
             }
             MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted, MediaPlayer.Event.ESSelected -> refreshTracks()
-            MediaPlayer.Event.Vout -> applyAspect()
+            MediaPlayer.Event.Vout -> {
+                Log.i(TAG, "Video outputs: ${event.voutCount}")
+                applyAspect()
+            }
             // LibVLC gives no error detail, so a failure is treated as "can't play this format".
             MediaPlayer.Event.EncounteredError -> fail("LibVLC could not play this media", FailureReason.FORMAT)
         }

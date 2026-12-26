@@ -77,6 +77,11 @@ fun TvDetailScreen(
     onTvClick: (Int) -> Unit = {},
     /** Acts as if Play was pressed once the page has loaded ("Set sail"). */
     playOnOpen: Boolean = false,
+    /**
+     * A stream is starting without the sources sheet (Resume, Next in a pack). A sheet left open from the episode before
+     * would cover the "Starting stream" dialog.
+     */
+    closeSources: Boolean = false,
     sourcesRequest: SourcesRequest? = null,
     onSourcesRequestHandled: () -> Unit = {}
 ) {
@@ -95,6 +100,7 @@ fun TvDetailScreen(
     val history by remember { library.history }.collectAsState(initial = null as List<HistoryEntry>?)
     // Saved, so coming back from the player lands on the source list again.
     var showSources by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(closeSources) { if (closeSources) showSources = false }
     var tab by rememberSaveable { mutableStateOf(DetailTab.EPISODES) }
     var seasonPreselected by rememberSaveable { mutableStateOf(false) }
     // Saved, so it happens once: not again after coming back from the player.
@@ -255,7 +261,7 @@ fun TvDetailScreen(
                     }
                 }
 
-                if (showSources) {
+                if (showSources && !closeSources) {
                     // The listed sources' own episode, so the label can't disagree with what plays.
                     val (season, episode) = viewModel.resolvedSeasonEpisode
                         ?.takeIf { streamState is UiState.Success }

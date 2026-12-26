@@ -158,7 +158,19 @@ class TorrentStreamService : Service() {
         stopSelf()
     }
 
+    private val notifyLock = Any()
+    private var destroyed = false
+
+    /** Updates the notification, unless the service is gone: nothing would ever remove it then. */
+    private fun post(notification: Notification) = synchronized(notifyLock) {
+        if (!destroyed) getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification)
+    }
+
     override fun onDestroy() {
+        // Android removes the notification before it calls this. A status update in between puts it back, showing
+        // "Streaming" with nothing running, so it is removed once more after the last update.
+        synchronized(notifyLock) { destroyed = true }
+        clearNotification(this)
         castScope.cancel()
         releaseSession()
         serviceScope.cancel()
@@ -178,7 +190,6 @@ class TorrentStreamService : Service() {
     private fun observeCast() {
         if (castObserved) return
         castObserved = true
-        val manager = getSystemService(NotificationManager::class.java)
         castScope.launch {
             val playing = CastSession.playback.map { it.state == CastTransportState.PLAYING }.distinctUntilChanged()
             combine(CastSession.device, CastSession.media, playing, art, CastSession.phase) { device, media, isPlaying, image, phase ->
@@ -192,10 +203,10 @@ class TorrentStreamService : Service() {
                 if (view != null) {
                     ensureSession()
                     publishMetadata(view)
-                    manager.notify(NOTIFICATION_ID, buildCastNotification(view))
+                    post(buildCastNotification(view))
                 } else {
                     releaseSession()
-                    manager.notify(NOTIFICATION_ID, buildNotification(TorrentEngine.status.value, CastSession.device.value))
+                    post(buildNotification(TorrentEngine.status.value, CastSession.device.value))
                 }
             }
         }
@@ -218,7 +229,7 @@ class TorrentStreamService : Service() {
         serviceScope.launch {
             TorrentEngine.status.collect { status ->
                 if (CastSession.phase.value != CastSession.Phase.CASTING) {
-                    manager.notify(NOTIFICATION_ID, buildNotification(status, CastSession.device.value))
+                    post(buildNotification(status, CastSession.device.value))
                 }
             }
         }
@@ -436,6 +447,11 @@ class TorrentStreamService : Service() {
             } catch (e: Exception) {
                 TorrentEngine.fail(e.message ?: "Could not start streaming service")
             }
+        }
+
+        /** Also called when the app starts: a killed process can leave its notification behind. */
+        fun clearNotification(context: Context) {
+            context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         }
 
         fun stop(context: Context) {

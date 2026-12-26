@@ -176,9 +176,11 @@ fun DutchmanApp() {
         ActivityResultContracts.RequestPermission()
     ) { /* the service runs either way; the notification is just hidden if denied */ }
 
-    // Set while a Resume tap is starting its saved torrent directly; failing that opens the sources sheet.
+    // Set while a stream starts without the sources sheet (Resume, or Next in a pack); failing that opens the sheet.
     var directResume by remember { mutableStateOf<SourcesRequest?>(null) }
     var sourcesRequest by remember { mutableStateOf<SourcesRequest?>(null) }
+    // The stream on screen was started that way, so there is no sources sheet behind the player to go back to.
+    var startedDirectly by remember { mutableStateOf(false) }
 
     fun play(
         option: TorrentOption, tmdbId: Int, season: Int?, episode: Int?, anilistId: Int?, originCountry: List<String>?,
@@ -280,6 +282,7 @@ fun DutchmanApp() {
         val url = engineStatus.streamUrl
         if (starting && engineStatus.state == StreamState.READY && url != null) {
             starting = false
+            startedDirectly = directResume != null
             directResume = null
             val next = playbackItem
             if (next != null && CastSession.phase.value == CastSession.Phase.CASTING) {
@@ -400,6 +403,7 @@ fun DutchmanApp() {
     if (starting) {
         StreamStartDialog(
             status = engineStatus,
+            playing = playbackItem?.let { CastText.title(it.libraryTitle, it.title, it.season, it.episode) },
             onCancel = { leaveStartDialog(engineStatus.state == StreamState.ERROR) },
             onBackToSources = { leaveStartDialog(true) }
         )
@@ -511,6 +515,7 @@ fun DutchmanApp() {
                     )
                 },
                 onMovieClick = { navController.navigate(Screen.MovieDetail.createRoute(it)) },
+                closeSources = directResume != null,
                 sourcesRequest = sourcesRequest,
                 onSourcesRequestHandled = { sourcesRequest = null }
             )
@@ -551,6 +556,7 @@ fun DutchmanApp() {
                     )
                 },
                 onTvClick = { navController.navigate(Screen.TvDetail.createRoute(it)) },
+                closeSources = directResume != null,
                 sourcesRequest = sourcesRequest,
                 onSourcesRequestHandled = { sourcesRequest = null }
             )
@@ -585,6 +591,7 @@ fun DutchmanApp() {
                     )
                 },
                 onAnimeClick = { navController.navigate(Screen.AnimeDetail.createRoute(it)) },
+                closeSources = directResume != null,
                 sourcesRequest = sourcesRequest,
                 onSourcesRequestHandled = { sourcesRequest = null }
             )
@@ -611,8 +618,12 @@ fun DutchmanApp() {
                 item = playbackItem,
                 mode = playerMode,
                 onBackClick = leavePlayer,
-                // The source list is the screen behind the player, so both buttons return to it.
-                onTryAnotherSource = leavePlayer,
+                // The source list is usually open behind the player; after a direct start it is opened for this episode.
+                onTryAnotherSource = {
+                    val item = playbackItem
+                    if (startedDirectly && item != null) sourcesRequest = SourcesRequest(item.season, item.episode)
+                    leavePlayer()
+                },
                 onStopStream = { TorrentStreamService.stop(context) },
                 onNextEpisode = { next -> playNextEpisode(next, backStackEntry, hostIsPlayer = true, leave = leavePlayer) },
                 castRemote = castRemote,

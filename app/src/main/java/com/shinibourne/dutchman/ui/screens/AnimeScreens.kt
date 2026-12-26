@@ -165,6 +165,11 @@ fun AnimeDetailScreen(
     onAnimeClick: (Int) -> Unit = {},
     /** Acts as if Play was pressed once the page has loaded ("Set sail"). */
     playOnOpen: Boolean = false,
+    /**
+     * A stream is starting without the sources sheet (Resume, Next in a pack). A sheet left open from the episode before
+     * would cover the "Starting stream" dialog.
+     */
+    closeSources: Boolean = false,
     sourcesRequest: SourcesRequest? = null,
     onSourcesRequestHandled: () -> Unit = {}
 ) {
@@ -182,6 +187,7 @@ fun AnimeDetailScreen(
     val history by remember { library.history }.collectAsState(initial = null as List<HistoryEntry>?)
     // Saved, so coming back from the player lands on the source list again.
     var showSources by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(closeSources) { if (closeSources) showSources = false }
     var page by rememberSaveable { mutableStateOf(0) }
     var tab by rememberSaveable { mutableStateOf(DetailTab.EPISODES) }
     var pagePreselected by rememberSaveable { mutableStateOf(false) }
@@ -326,7 +332,7 @@ fun AnimeDetailScreen(
                     }
                 }
 
-                if (showSources) {
+                if (showSources && !closeSources) {
                     SourcesSheet(
                         subtitle = AnimeDetails.sheetSubtitle(anime, selected),
                         streams = streams,

@@ -52,6 +52,11 @@ fun MovieDetailScreen(
     onMovieClick: (Int) -> Unit = {},
     /** Acts as if Play was pressed once the page has loaded ("Set sail"). */
     playOnOpen: Boolean = false,
+    /**
+     * A stream is starting without the sources sheet (Resume, Next in a pack). A sheet left open from the episode before
+     * would cover the "Starting stream" dialog.
+     */
+    closeSources: Boolean = false,
     sourcesRequest: SourcesRequest? = null,
     onSourcesRequestHandled: () -> Unit = {}
 ) {
@@ -65,6 +70,7 @@ fun MovieDetailScreen(
     val stash by library.stash.collectAsState(initial = emptyList())
     // Saved, so coming back from the player lands on the source list again.
     var showSources by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(closeSources) { if (closeSources) showSources = false }
     // Saved, so it happens once: not again after coming back from the player.
     var playPending by rememberSaveable { mutableStateOf(playOnOpen) }
     LaunchedEffect(sourcesRequest) {
@@ -143,7 +149,7 @@ fun MovieDetailScreen(
                     )
                     MovieExtrasBlock(viewModel.extras, onMovieClick)
                 }
-                if (showSources) {
+                if (showSources && !closeSources) {
                     SourcesSheet(
                         subtitle = listOfNotNull(movie.title, DetailsMeta.year(movie.releaseDate))
                             .joinToString(" · "),
