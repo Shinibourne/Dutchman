@@ -7,6 +7,7 @@ import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.shinibourne.dutchman.data.logs.CrashReports
 import com.shinibourne.dutchman.data.network.MobileData
+import com.shinibourne.dutchman.service.TorrentStreamService
 import com.shinibourne.dutchman.data.settings.LiveSettings
 import com.shinibourne.dutchman.ui.image.ImageCacheConfig
 
@@ -15,6 +16,7 @@ class DutchmanApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         CrashReports.install(this)
+        TorrentStreamService.clearNotification(this)
         LiveSettings.start(this)
         MobileData.watch(this)
     }
