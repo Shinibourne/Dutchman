@@ -1,5 +1,7 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.image.ImageUrls
+import com.shinibourne.dutchman.ui.isBigScreen
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +41,8 @@ import com.shinibourne.dutchman.ui.theme.Gold
 import com.shinibourne.dutchman.ui.theme.Outline
 import com.shinibourne.dutchman.ui.theme.Parchment
 
-private val HERO_HEIGHT = 220.dp
+@Composable
+private fun heroHeight() = if (isBigScreen()) 340.dp else 220.dp
 
 /** What a home tab's banner shows; [imageUrl] is a full URL. */
 data class HeroTitle(val title: String, val imageUrl: String?)
@@ -59,7 +62,7 @@ fun HeroSlot(hero: HeroTitle?, loading: Boolean, onPlay: () -> Unit, onOpen: () 
     if (hero != null) {
         Hero(hero, onPlay, onOpen)
     } else if (loading) {
-        Box(Modifier.fillMaxWidth().height(HERO_HEIGHT), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(heroHeight()), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
     }
@@ -67,22 +70,24 @@ fun HeroSlot(hero: HeroTitle?, loading: Boolean, onPlay: () -> Unit, onOpen: () 
 
 @Composable
 private fun Hero(title: HeroTitle, onPlay: () -> Unit, onOpen: () -> Unit) {
+    val big = isBigScreen()
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .height(HERO_HEIGHT)
+            .height(heroHeight())
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        PictureOrWheel(title.imageUrl, wheelSize = 96.dp, modifier = Modifier.fillMaxSize())
+        PictureOrWheel(if (big) ImageUrls.wider(title.imageUrl) else title.imageUrl, wheelSize = 96.dp, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 1f to Background)))
-        Column(modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+        Column(modifier = Modifier.align(Alignment.BottomStart).padding(if (big) 28.dp else 16.dp)) {
             Text("TODAY'S BOUNTY", fontSize = 11.sp, letterSpacing = 2.sp, color = Gold)
             Text(
                 title.title,
                 style = MaterialTheme.typography.headlineSmall,
-                fontSize = 24.sp,
+                fontSize = if (big) 34.sp else 24.sp,
+                lineHeight = if (big) 40.sp else 32.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -95,8 +95,8 @@ jobs:
             exit 1
           fi
 
-          # build/artifacts is what the workflow artifact uploads: arm64 only (the phones), to keep it small.
-          mkdir -p build/artifacts
+          # Two downloads: arm64 for phones, x86_64 for the emulator on a PC.
+          mkdir -p build/artifacts build/emulator
           for ABI in universal arm64-v8a x86_64; do
             SRC=$(pick "$ABI")
             if [ -z "$SRC" ] || [ ! -s "$SRC" ]; then
@@ -105,6 +105,7 @@ jobs:
             fi
             NAME="dutchman-${VERSION_NAME}-${ABI}.apk"
             if [ "$ABI" = "arm64-v8a" ]; then cp "$SRC" "build/artifacts/$NAME"; fi
+            if [ "$ABI" = "x86_64" ]; then cp "$SRC" "build/emulator/$NAME"; fi
           done
           echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           echo "artifact_name=dutchman-${VERSION_NAME}" >> "$GITHUB_OUTPUT"
@@ -127,5 +128,14 @@ jobs:
         with:
           name: ${{ steps.apk.outputs.artifact_name }}
           path: build/artifacts/*.apk
+          compression-level: 0
+          retention-days: 3
+
+      - name: Upload emulator APK
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.apk.outputs.artifact_name }}-emulator
+          path: build/emulator/*.apk
           compression-level: 0
           retention-days: 3

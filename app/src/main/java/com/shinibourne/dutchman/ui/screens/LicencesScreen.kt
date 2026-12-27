@@ -40,7 +40,7 @@ fun LicencesScreen(onBack: () -> Unit) {
             SettingsHeader(licence?.name ?: "Open-source licences") { if (licence != null) open = null else onBack() }
         }
     ) { padding ->
-        val modifier = Modifier.fillMaxSize().padding(padding)
+        val modifier = Modifier.fillMaxSize().padding(padding).readableWidth()
         if (licence != null) {
             LicenceText(licence, modifier)
         } else {

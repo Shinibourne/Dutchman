@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.tileSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -114,7 +115,7 @@ fun PosterRowSection(
         ) {
             items(row.posters, key = { it.id }) { PosterTile(it, onClick) }
             if (row.loading || row.error != null) {
-                item(key = "status") { RowStatus(row.error, onLoadMore, Modifier.width(160.dp).height(160.dp)) }
+                item(key = "status") { RowStatus(row.error, onLoadMore, Modifier.width(160.dp).height(tileSize().heightDp.dp)) }
             }
         }
     }
@@ -145,7 +146,7 @@ fun PosterGrid(
         }
         LazyVerticalGrid(
             // Three even columns on phones, more on wider screens; tiles fill their cell (see PosterTile fill).
-            columns = GridCells.Adaptive(100.dp),
+            columns = GridCells.Adaptive(tileSize().gridMinDp.dp),
             state = state,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
@@ -179,12 +180,16 @@ internal fun PosterTile(
     /** Laid over the poster, e.g. a chip. */
     overlay: (@Composable BoxScope.() -> Unit)? = null
 ) {
-    // In rows a tile is 108×160dp; in "See all" grids it fills its column at the same 2:3 shape.
-    val width = if (fill) Modifier.fillMaxWidth() else Modifier.width(108.dp)
+    // In rows a tile has the size of [TileSize]; in "See all" grids it fills its column at the same 2:3 shape.
+    val tile = tileSize()
+    val width = if (fill) Modifier.fillMaxWidth() else Modifier.width(tile.widthDp.dp)
     Column(modifier = width.clickable(enabled = enabled) { onClick(poster.id) }) {
         Box(
             modifier = Modifier
-                .then(if (fill) Modifier.fillMaxWidth().aspectRatio(2f / 3f) else Modifier.width(108.dp).height(160.dp))
+                .then(
+                    if (fill) Modifier.fillMaxWidth().aspectRatio(2f / 3f)
+                    else Modifier.width(tile.widthDp.dp).height(tile.heightDp.dp)
+                )
                 .clip(RoundedCornerShape(10.dp))
                 .background(MaterialTheme.colorScheme.surface)
         ) {

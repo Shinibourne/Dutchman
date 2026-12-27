@@ -4,7 +4,7 @@ package com.shinibourne.dutchman.ui.image
 object ImageUrls {
     private const val ROOT = "https://image.tmdb.org/t/p/"
 
-    /** Poster tiles are 108dp wide, so w342 is plenty. */
+    /** Poster tiles are 108dp wide, 144dp on big screens, so w342 is plenty. */
     const val POSTER_TILE = ROOT + "w342"
     const val BACKDROP = ROOT + "w780"
     const val BACKDROP_WIDE = ROOT + "w1280"
@@ -24,4 +24,8 @@ object ImageUrls {
         val base = if (screenWidthDp > WIDE_SCREEN_DP) BACKDROP_WIDE else BACKDROP
         return path?.takeIf { it.isNotBlank() }?.let { base + it }
     }
+
+    /** The sharper version of a [BACKDROP] address; any other address as it is. */
+    fun wider(url: String?): String? =
+        if (url != null && url.startsWith(BACKDROP)) BACKDROP_WIDE + url.removePrefix(BACKDROP) else url
 }

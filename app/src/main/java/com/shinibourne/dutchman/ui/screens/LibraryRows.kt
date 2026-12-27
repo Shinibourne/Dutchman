@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.tileSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -90,7 +91,7 @@ private fun LibrarySection(title: String, content: androidx.compose.foundation.l
     }
 }
 
-/** A 108×160dp poster tile like [PosterTile], with an optional progress bar, episode label and long-press menu. */
+/** A poster tile like [PosterTile], with an optional progress bar, episode label and long-press menu. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LibraryTile(
@@ -101,11 +102,12 @@ private fun LibraryTile(
     onClick: () -> Unit,
     onRemove: (() -> Unit)?
 ) {
+    val tile = tileSize()
     var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     Column(
         modifier = Modifier
-            .width(108.dp)
+            .width(tile.widthDp.dp)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onRemove?.let {
@@ -118,8 +120,8 @@ private fun LibraryTile(
     ) {
         Box(
             modifier = Modifier
-                .width(108.dp)
-                .height(160.dp)
+                .width(tile.widthDp.dp)
+                .height(tile.heightDp.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {

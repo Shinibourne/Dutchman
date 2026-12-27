@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.tileSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -261,7 +262,7 @@ private fun ResultsGrid(view: SearchView, filtered: Boolean, state: LazyGridStat
     PrefetchPosters(urls) { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
     LazyVerticalGrid(
         state = state,
-        columns = GridCells.Adaptive(100.dp),
+        columns = GridCells.Adaptive(tileSize().gridMinDp.dp),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
