@@ -60,7 +60,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -72,7 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.shinibourne.dutchman.ui.image.PictureOrWheel
 import com.shinibourne.dutchman.data.cast.CastDevice
 import com.shinibourne.dutchman.data.cast.CastNotificationActions
 import com.shinibourne.dutchman.data.cast.CastVolume
@@ -325,10 +324,9 @@ private fun Picture(
                     }
                 }
         ) {
-            AsyncImage(
-                model = state.backdropUrl ?: state.posterUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            PictureOrWheel(
+                url = state.backdropUrl ?: state.posterUrl,
+                wheelSize = 96.dp,
                 modifier = Modifier.fillMaxSize()
             )
             Box(
@@ -345,10 +343,9 @@ private fun Picture(
             feedback?.let { SkipFeedbackLabel(it, Modifier.align(if (it.first) Alignment.CenterEnd else Alignment.CenterStart)) }
         }
         if (backdropHeight != null) {
-            AsyncImage(
-                model = state.posterUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            PictureOrWheel(
+                url = state.posterUrl,
+                wheelSize = 40.dp,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(start = 20.dp)

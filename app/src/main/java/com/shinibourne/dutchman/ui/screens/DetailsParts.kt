@@ -33,12 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.shinibourne.dutchman.ui.image.PictureOrWheel
 import com.shinibourne.dutchman.presentation.state.DetailsMeta
 import com.shinibourne.dutchman.ui.theme.Background
 import com.shinibourne.dutchman.ui.theme.Gold
@@ -87,12 +86,7 @@ fun DetailsHeader(
                 .height(250.dp)
                 .background(Brush.verticalGradient(listOf(Color(0xFF3A1C24), Background)))
         ) {
-            AsyncImage(
-                model = backdropUrl,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
+            PictureOrWheel(backdropUrl, wheelSize = 96.dp, modifier = Modifier.fillMaxSize())
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)

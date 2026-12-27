@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.image.PictureOrWheel
 import com.shinibourne.dutchman.ui.theme.Background
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,11 +60,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import com.shinibourne.dutchman.data.addon.TorrentOption
 import com.shinibourne.dutchman.data.anime.AnimeMedia
 import com.shinibourne.dutchman.data.anime.AnimeRowKind
@@ -391,12 +390,7 @@ private fun AnimeEpisodeRow(
                     .clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
-                AsyncImage(
-                    model = info.thumbnail,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+                PictureOrWheel(info.thumbnail, wheelSize = 28.dp, modifier = Modifier.fillMaxSize())
                 progress?.let {
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(it).height(3.dp).background(Red))
                 }

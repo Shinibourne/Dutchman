@@ -29,12 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.shinibourne.dutchman.ui.image.PictureOrWheel
 import com.shinibourne.dutchman.ui.theme.Background
 import com.shinibourne.dutchman.ui.theme.Gold
 import com.shinibourne.dutchman.ui.theme.Outline
@@ -76,12 +75,7 @@ private fun Hero(title: HeroTitle, onPlay: () -> Unit, onOpen: () -> Unit) {
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        AsyncImage(
-            model = title.imageUrl,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        PictureOrWheel(title.imageUrl, wheelSize = 96.dp, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 1f to Background)))
         Column(modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
             Text("TODAY'S BOUNTY", fontSize = 11.sp, letterSpacing = 2.sp, color = Gold)

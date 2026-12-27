@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.image.PictureOrWheel
 import com.shinibourne.dutchman.ui.theme.Background
 import com.shinibourne.dutchman.ui.image.ImageUrls
 import androidx.compose.ui.platform.LocalConfiguration
@@ -38,13 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.shinibourne.dutchman.data.addon.TorrentOption
 import com.shinibourne.dutchman.data.asia.AsianOrigin
 import com.shinibourne.dutchman.data.model.TmdbEpisodeDto
@@ -312,11 +311,10 @@ private fun EpisodeRow(episode: TmdbEpisodeDto, resume: ResumeEntry?, current: B
                 .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
-            AsyncImage(
-                model = episode.stillPath?.let { "$TMDB_STILL_BASE_URL$it" },
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+            PictureOrWheel(
+                url = episode.stillPath?.let { "$TMDB_STILL_BASE_URL$it" },
+                wheelSize = 28.dp,
+                modifier = Modifier.fillMaxSize()
             )
             if (resume != null && resume.durationMs > 0) {
                 Box(
