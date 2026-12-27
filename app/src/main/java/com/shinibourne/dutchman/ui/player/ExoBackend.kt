@@ -292,6 +292,7 @@ class ExoBackend(
                     BUFFER_FOR_PLAYBACK_MS,
                     BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
                 )
+                .setTargetBufferBytes(ExoBuffer.bytes(Runtime.getRuntime().maxMemory()))
                 .build()
             return ExoPlayer.Builder(context, DefaultMediaSourceFactory(dataSourceFactory))
                 .setLoadControl(loadControl)
@@ -302,6 +303,7 @@ class ExoBackend(
         const val STALL_READ_TIMEOUT_MS = 150_000
 
         // Torrent streams fill in bursts, so keep a deep buffer and wait longer before restarting after a rebuffer.
+        // ExoBuffer caps it: what is further ahead waits on disk, not in memory.
         const val MIN_BUFFER_MS = 30_000
         const val MAX_BUFFER_MS = 120_000
         const val BUFFER_FOR_PLAYBACK_MS = 2_500

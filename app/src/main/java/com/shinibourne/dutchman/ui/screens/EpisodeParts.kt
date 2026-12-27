@@ -173,8 +173,12 @@ private fun EpisodeTile(
                 else -> Parchment
             }
         )
+        // Inside the rounded corners, and never too short to see.
         progress?.let {
-            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(it).height(3.dp).background(Red))
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 5.dp)) {
+                Box(Modifier.fillMaxWidth().height(3.dp).background(Outline))
+                Box(Modifier.fillMaxWidth(it.coerceAtLeast(0.08f)).height(3.dp).background(Red))
+            }
         }
     }
 }
