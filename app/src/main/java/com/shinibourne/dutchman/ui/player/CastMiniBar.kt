@@ -19,14 +19,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.shinibourne.dutchman.ui.image.PictureOrWheel
 import com.shinibourne.dutchman.data.cast.MiniBarPolicy
 import com.shinibourne.dutchman.presentation.viewmodel.CastRemoteViewModel
 import com.shinibourne.dutchman.ui.theme.Gold
@@ -62,10 +61,9 @@ fun CastMiniBar(viewModel: CastRemoteViewModel, onOpen: () -> Unit, modifier: Mo
                 .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = state.posterUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            PictureOrWheel(
+                url = state.posterUrl,
+                wheelSize = 22.dp,
                 modifier = Modifier
                     .size(width = 38.dp, height = 52.dp)
                     .clip(RoundedCornerShape(6.dp))
