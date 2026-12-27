@@ -1,5 +1,14 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.image.KeepTop
+import com.shinibourne.dutchman.ui.isTwoPane
+import com.shinibourne.dutchman.ui.isBigScreen
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.remember
@@ -97,12 +106,39 @@ fun DetailsTopBar(title: String?, scrolled: Boolean, onBackClick: () -> Unit) {
     }
 }
 
+/** Taller where the backdrop runs across a big screen; beside the episodes it is no wider than on a phone. */
+@Composable
+private fun backdropHeight(): Dp = if (isBigScreen() && !isTwoPane()) 340.dp else 250.dp
+
+/**
+ * A details page: [header] above [content] in one scrolling page, or on wide screens to the left of it, each scrolling
+ * on its own. With one pane [content] shows the header itself, so that it scrolls with the rest.
+ */
+@Composable
+internal fun DetailsPanes(twoPane: Boolean, header: @Composable () -> Unit, content: @Composable (Modifier) -> Unit) {
+    Row(Modifier.fillMaxSize()) {
+        if (twoPane) {
+            Column(
+                Modifier
+                    .width(440.dp)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(bottom = 24.dp)
+            ) { header() }
+        }
+        content(Modifier.weight(1f).fillMaxHeight().then(if (twoPane) Modifier.statusBarsPadding() else Modifier))
+    }
+}
+
 /** How far down the page's title is out of sight, or nearly. */
-internal val TitleScroll = 200.dp
+@Composable
+private fun titleScroll(): Dp = backdropHeight() - 50.dp
 
 @Composable
 internal fun titleScrolledAway(list: LazyListState): Boolean {
-    val limit = with(LocalDensity.current) { TitleScroll.roundToPx() }
+    val scroll = titleScroll()
+    val limit = with(LocalDensity.current) { scroll.roundToPx() }
     val away by remember(list, limit) {
         derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > limit }
     }
@@ -111,7 +147,8 @@ internal fun titleScrolledAway(list: LazyListState): Boolean {
 
 @Composable
 internal fun titleScrolledAway(page: ScrollState): Boolean {
-    val limit = with(LocalDensity.current) { TitleScroll.roundToPx() }
+    val scroll = titleScroll()
+    val limit = with(LocalDensity.current) { scroll.roundToPx() }
     val away by remember(page, limit) { derivedStateOf { page.value > limit } }
     return away
 }
@@ -134,14 +171,15 @@ fun DetailsHeader(
     /** A short gold line under the meta row. */
     note: String? = null
 ) {
+    val backdropHeight = backdropHeight()
     Box(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(250.dp)
+                .height(backdropHeight)
                 .background(Brush.verticalGradient(listOf(Color(0xFF3A1C24), Background)))
         ) {
-            PictureOrWheel(backdropUrl, wheelSize = 96.dp, modifier = Modifier.fillMaxSize())
+            PictureOrWheel(backdropUrl, wheelSize = 96.dp, modifier = Modifier.fillMaxSize(), keep = KeepTop)
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
@@ -150,9 +188,9 @@ fun DetailsHeader(
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Background)))
             )
         }
-        // 250dp backdrop less the 34dp overlap.
+        // The title overlaps the backdrop by 34dp.
         Column(
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 216.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = backdropHeight - 34.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column {
@@ -177,7 +215,7 @@ fun DetailsHeader(
                 Button(
                     onClick = onPlay,
                     enabled = playEnabled,
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = 360.dp).fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.secondary,
                         contentColor = MaterialTheme.colorScheme.onSecondary
@@ -200,6 +238,7 @@ private fun Overview(text: String) {
     Column {
         Text(
             text,
+            modifier = Modifier.widthIn(max = 720.dp),
             fontSize = 14.sp,
             lineHeight = 21.sp,
             color = Color(0xFFC9C1B0),

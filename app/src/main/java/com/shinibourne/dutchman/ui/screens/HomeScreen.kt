@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.isLowScreen
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -76,24 +77,23 @@ fun HomeScreen(
     castBar: @Composable () -> Unit = {},
     viewModel: HomeViewModel = viewModel()
 ) {
-    val big = isBigScreen()
+    // A phone on its side: the menu takes the full height at the side and the header shrinks into the page.
+    val low = isLowScreen()
+    val sideMenu = low || isBigScreen()
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     // One saved-state slot per tab: scroll, row positions and "See all" survive tab switches and detail pages.
     val tabStates = rememberSaveableStateHolder()
 
+    // On the Anime tab the search opens on anime; the filter can still be changed there.
+    val search = { onSearch(if (selectedTabIndex == ANIME_TAB) SearchFilter.ANIME else SearchFilter.ALL) }
+
     Scaffold(
-        topBar = {
-            HomeHeader(
-                // On the Anime tab the search opens on anime; the filter can still be changed there.
-                onSearch = { onSearch(if (selectedTabIndex == ANIME_TAB) SearchFilter.ANIME else SearchFilter.ALL) },
-                onSettings = onSettings
-            )
-        },
+        topBar = { if (!low) HomeHeader(onSearch = search, onSettings = onSettings) },
         bottomBar = {
-            // On a big screen the tabs are at the side, so this only keeps clear of the system's own bar.
-            Column(if (big) Modifier.navigationBarsPadding() else Modifier) {
+            // With the tabs at the side, this only keeps clear of the system's own bar.
+            Column(if (sideMenu) Modifier.navigationBarsPadding() else Modifier) {
                 castBar()
-                if (!big) HomeNavigationBar(selectedTabIndex, onSelect = { selectedTabIndex = it })
+                if (!sideMenu) HomeNavigationBar(selectedTabIndex, onSelect = { selectedTabIndex = it })
             }
         }
     ) { paddingValues ->
@@ -102,8 +102,9 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (big) HomeNavigationRail(selectedTabIndex, onSelect = { selectedTabIndex = it })
+            if (sideMenu) HomeNavigationRail(selectedTabIndex, low, onSelect = { selectedTabIndex = it })
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            if (low) SlimHeader(onSearch = search, onSettings = onSettings)
             tabStates.SaveableStateProvider(selectedTabIndex) {
             when (selectedTabIndex) {
                 0 -> CatalogTab(
@@ -162,12 +163,41 @@ private fun HomeHeader(onSearch: () -> Unit, onSettings: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Default.Search, contentDescription = "Search")
-        }
-        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Default.Settings, contentDescription = "Settings")
-        }
+        HeaderButtons(onSearch, onSettings)
+    }
+}
+
+/** One line, for a screen with little height. The Scaffold's padding already clears the status bar. */
+@Composable
+private fun SlimHeader(onSearch: () -> Unit, onSettings: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_ship_wheel),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = "Dutchman",
+            fontFamily = BrandFont,
+            fontSize = 22.sp,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f).padding(start = 10.dp)
+        )
+        HeaderButtons(onSearch, onSettings)
+    }
+}
+
+@Composable
+private fun HeaderButtons(onSearch: () -> Unit, onSettings: () -> Unit) {
+    IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {
+        Icon(Icons.Default.Search, contentDescription = "Search")
+    }
+    IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
+        Icon(Icons.Default.Settings, contentDescription = "Settings")
     }
 }
 
@@ -180,9 +210,9 @@ private fun homeTabs(): List<Pair<String, Painter>> = listOf(
     "Asia" to painterResource(R.drawable.ic_nav_public)
 )
 
-/** The tabs down the left side, for big screens. */
+/** The tabs down the left side, for wide screens; closer together when the screen is [low]. */
 @Composable
-private fun HomeNavigationRail(selected: Int, onSelect: (Int) -> Unit) {
+private fun HomeNavigationRail(selected: Int, low: Boolean, onSelect: (Int) -> Unit) {
     val colors = NavigationRailItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.primary,
         selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -199,7 +229,7 @@ private fun HomeNavigationRail(selected: Int, onSelect: (Int) -> Unit) {
                 icon = { Icon(icon, contentDescription = null) },
                 label = { Text(label) },
                 colors = colors,
-                modifier = Modifier.padding(vertical = 6.dp)
+                modifier = if (low) Modifier else Modifier.padding(vertical = 6.dp)
             )
         }
     }

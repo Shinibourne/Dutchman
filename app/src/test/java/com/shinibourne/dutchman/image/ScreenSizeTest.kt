@@ -20,6 +20,18 @@ class ScreenSizeTest {
         assertTrue(ScreenSize.isBig(600, 960))
     }
 
+    @Test fun onlyAPhoneOnItsSideIsLow() {
+        assertTrue(ScreenSize.isLow(800, 360))
+        assertFalse(ScreenSize.isLow(360, 800))
+        assertFalse(ScreenSize.isLow(1280, 800))
+    }
+
+    @Test fun twoPanesNeedATabletOnItsSide() {
+        assertTrue(ScreenSize.isTwoPane(1280, 800))
+        assertFalse(ScreenSize.isTwoPane(800, 1280))
+        assertFalse(ScreenSize.isTwoPane(915, 412))
+    }
+
     @Test fun aNarrowSplitScreenWindowIsSmall() = assertFalse(ScreenSize.isBig(420, 800))
 
     @Test fun widerSwapsOnlyTmdbBackdrops() {

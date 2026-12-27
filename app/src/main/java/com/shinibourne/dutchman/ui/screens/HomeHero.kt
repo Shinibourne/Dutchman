@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.image.KeepTop
 import com.shinibourne.dutchman.ui.image.ImageUrls
 import com.shinibourne.dutchman.ui.isBigScreen
 import androidx.compose.foundation.BorderStroke
@@ -79,7 +80,7 @@ private fun Hero(title: HeroTitle, onPlay: () -> Unit, onOpen: () -> Unit) {
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        PictureOrWheel(if (big) ImageUrls.wider(title.imageUrl) else title.imageUrl, wheelSize = 96.dp, modifier = Modifier.fillMaxSize())
+        PictureOrWheel(if (big) ImageUrls.wider(title.imageUrl) else title.imageUrl, wheelSize = 96.dp, modifier = Modifier.fillMaxSize(), keep = KeepTop)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 1f to Background)))
         Column(modifier = Modifier.align(Alignment.BottomStart).padding(if (big) 28.dp else 16.dp)) {
             Text("TODAY'S BOUNTY", fontSize = 11.sp, letterSpacing = 2.sp, color = Gold)

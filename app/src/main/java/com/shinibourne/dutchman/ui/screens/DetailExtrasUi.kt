@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import androidx.compose.foundation.layout.widthIn
 import com.shinibourne.dutchman.ui.image.TileSize
 import com.shinibourne.dutchman.ui.tileSize
 import android.content.ActivityNotFoundException
@@ -302,7 +303,7 @@ private fun TrailerSection(section: Section<Trailer>) {
     if (section is Section.Hidden) return
     SectionFrame("Trailer") {
         val shape = RoundedCornerShape(12.dp)
-        val frame = Modifier.padding(horizontal = 20.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
+        val frame = Modifier.padding(horizontal = 20.dp).widthIn(max = 520.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
         when (section) {
             is Section.Ready -> TrailerCard(section.items, frame)
             else -> Box(frame.background(MaterialTheme.colorScheme.surfaceVariant))

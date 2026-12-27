@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.image
 
+import androidx.compose.ui.BiasAlignment
 import com.shinibourne.dutchman.ui.tileSize
 import androidx.compose.foundation.layout.Spacer
 import android.content.Context
@@ -109,9 +110,12 @@ private fun PosterFallback(title: String, modifier: Modifier) {
     }
 }
 
+/** For wide banners: what doesn't fit comes mostly off the bottom, so faces stay in. */
+val KeepTop: Alignment = BiasAlignment(horizontalBias = 0f, verticalBias = -0.7f)
+
 /** Any other picture (backdrop, episode still): cropped to fill, a faint ship's wheel when it's missing or fails. */
 @Composable
-fun PictureOrWheel(url: String?, wheelSize: Dp, modifier: Modifier = Modifier) {
+fun PictureOrWheel(url: String?, wheelSize: Dp, modifier: Modifier = Modifier, keep: Alignment = Alignment.Center) {
     var failed by remember(url) { mutableStateOf(false) }
     if (url.isNullOrBlank() || failed) {
         Box(modifier, contentAlignment = Alignment.Center) {
@@ -128,6 +132,7 @@ fun PictureOrWheel(url: String?, wheelSize: Dp, modifier: Modifier = Modifier) {
         model = url,
         contentDescription = null,
         modifier = modifier,
+        alignment = keep,
         contentScale = ContentScale.Crop,
         onError = { failed = true }
     )

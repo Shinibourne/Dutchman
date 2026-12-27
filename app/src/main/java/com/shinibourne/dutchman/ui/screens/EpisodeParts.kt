@@ -122,6 +122,7 @@ private fun GoToEpisodeDialog(first: Int, last: Int, onDismiss: () -> Unit, onGo
 @Composable
 internal fun EpisodeGridRow(
     episodes: List<Int>,
+    columns: Int,
     current: Int?,
     watched: Int?,
     resumes: Map<Int?, ResumeEntry>,
@@ -136,7 +137,7 @@ internal fun EpisodeGridRow(
                 ?.let { (it.positionMs.toFloat() / it.durationMs).coerceIn(0f, 1f) }
             EpisodeTile(episode, episode == current, episode == watched, progress, Modifier.weight(1f)) { onClick(episode) }
         }
-        repeat(EpisodeList.GRID_COLUMNS - episodes.size) { Spacer(Modifier.weight(1f)) }
+        repeat(columns - episodes.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 

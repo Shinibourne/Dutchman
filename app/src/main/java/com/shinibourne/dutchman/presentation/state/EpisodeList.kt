@@ -6,6 +6,9 @@ import com.shinibourne.dutchman.data.model.TmdbEpisodeDto
 object EpisodeList {
     const val PER_PAGE = 50
     const val GRID_COLUMNS = 5
+
+    /** On wide screens; a part of [PER_PAGE] still ends in a full row. */
+    const val GRID_COLUMNS_WIDE = 10
     private const val GRID_FROM = 13
 
     sealed interface Upcoming {
