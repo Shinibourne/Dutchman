@@ -13,13 +13,15 @@ object ImageCacheConfig {
     fun directory(cacheDir: File): File = File(cacheDir, DIR_NAME)
 }
 
-/** The one size every poster request uses (tile = 108x160dp), so rows, grids and prefetch share cache entries. */
-object TileSize {
-    const val WIDTH_DP = 108
-    const val HEIGHT_DP = 160
+/**
+ * A poster's size in rows, and the size every poster request uses, so rows, grids and prefetch share cache entries.
+ * [gridMinDp] is the least a column of a poster grid gets: three columns on phones.
+ */
+enum class TileSize(val widthDp: Int, val heightDp: Int, val gridMinDp: Int) {
+    PHONE(108, 160, 100), BIG(144, 214, 136);
 
-    fun widthPx(density: Float): Int = px(WIDTH_DP, density)
-    fun heightPx(density: Float): Int = px(HEIGHT_DP, density)
+    fun widthPx(density: Float): Int = px(widthDp, density)
+    fun heightPx(density: Float): Int = px(heightDp, density)
 
     private fun px(dp: Int, density: Float): Int = Math.round(dp * density).coerceAtLeast(1)
 }

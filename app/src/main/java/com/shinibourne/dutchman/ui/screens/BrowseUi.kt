@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.tileSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -160,7 +161,7 @@ internal fun BrowseGrid(browse: BrowseState, onLoadMore: () -> Unit, onOpen: (Se
     }
     PrefetchPosters(browse.items.map { it.imageUrl }) { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(100.dp),
+        columns = GridCells.Adaptive(tileSize().gridMinDp.dp),
         state = state,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),

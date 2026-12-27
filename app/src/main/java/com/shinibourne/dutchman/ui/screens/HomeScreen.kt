@@ -1,5 +1,13 @@
 package com.shinibourne.dutchman.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import com.shinibourne.dutchman.ui.isBigScreen
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -68,6 +76,7 @@ fun HomeScreen(
     castBar: @Composable () -> Unit = {},
     viewModel: HomeViewModel = viewModel()
 ) {
+    val big = isBigScreen()
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     // One saved-state slot per tab: scroll, row positions and "See all" survive tab switches and detail pages.
     val tabStates = rememberSaveableStateHolder()
@@ -81,17 +90,20 @@ fun HomeScreen(
             )
         },
         bottomBar = {
-            Column {
+            // On a big screen the tabs are at the side, so this only keeps clear of the system's own bar.
+            Column(if (big) Modifier.navigationBarsPadding() else Modifier) {
                 castBar()
-                HomeNavigationBar(selectedTabIndex, onSelect = { selectedTabIndex = it })
+                if (!big) HomeNavigationBar(selectedTabIndex, onSelect = { selectedTabIndex = it })
             }
         }
     ) { paddingValues ->
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            if (big) HomeNavigationRail(selectedTabIndex, onSelect = { selectedTabIndex = it })
+            Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             tabStates.SaveableStateProvider(selectedTabIndex) {
             when (selectedTabIndex) {
                 0 -> CatalogTab(
@@ -110,6 +122,7 @@ fun HomeScreen(
                 1 -> CatalogTab(tv = true, onClick = onTvClick, onPlay = { onPlay(LibraryKind.TV, it) }, viewModel = viewModel)
                 ANIME_TAB -> AnimeTab(onAnimeClick = onAnimeClick, onPlay = { onPlay(LibraryKind.ANIME, it) })
                 3 -> AsiaTab(onMovieClick = onMovieClick, onTvClick = onTvClick, onPlay = onPlay)
+            }
             }
             }
         }
@@ -158,6 +171,40 @@ private fun HomeHeader(onSearch: () -> Unit, onSettings: () -> Unit) {
     }
 }
 
+/** The home tabs with their icons; the position is the tab index. */
+@Composable
+private fun homeTabs(): List<Pair<String, Painter>> = listOf(
+    "Movies" to painterResource(R.drawable.ic_nav_movie),
+    "TV" to painterResource(R.drawable.ic_nav_tv),
+    "Anime" to rememberVectorPainter(Icons.Default.Star),
+    "Asia" to painterResource(R.drawable.ic_nav_public)
+)
+
+/** The tabs down the left side, for big screens. */
+@Composable
+private fun HomeNavigationRail(selected: Int, onSelect: (Int) -> Unit) {
+    val colors = NavigationRailItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    // The Scaffold's padding already keeps it clear of the system bars.
+    NavigationRail(containerColor = Color.Transparent, windowInsets = WindowInsets(0, 0, 0, 0)) {
+        homeTabs().forEachIndexed { index, (label, icon) ->
+            NavigationRailItem(
+                selected = selected == index,
+                onClick = { onSelect(index) },
+                icon = { Icon(icon, contentDescription = null) },
+                label = { Text(label) },
+                colors = colors,
+                modifier = Modifier.padding(vertical = 6.dp)
+            )
+        }
+    }
+}
+
 @Composable
 private fun HomeNavigationBar(selected: Int, onSelect: (Int) -> Unit) {
     val colors = NavigationBarItemDefaults.colors(
@@ -167,13 +214,7 @@ private fun HomeNavigationBar(selected: Int, onSelect: (Int) -> Unit) {
         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    // List position is the tab index.
-    val tabs = listOf(
-        "Movies" to painterResource(R.drawable.ic_nav_movie),
-        "TV" to painterResource(R.drawable.ic_nav_tv),
-        "Anime" to rememberVectorPainter(Icons.Default.Star),
-        "Asia" to painterResource(R.drawable.ic_nav_public)
-    )
+    val tabs = homeTabs()
     Column {
         HorizontalDivider(thickness = 1.dp, color = NavBarBorder)
         NavigationBar(containerColor = NavBar) {

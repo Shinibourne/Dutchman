@@ -1,5 +1,7 @@
 package com.shinibourne.dutchman.ui.screens
 
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -131,6 +133,7 @@ fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: Settin
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .readableWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -359,6 +362,10 @@ private fun <T> ChoiceSheet(
         }
     }
 }
+
+/** Fills a phone; on wider screens a column in the middle, so a row's switch isn't far from its name. */
+internal fun Modifier.readableWidth(): Modifier =
+    fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 680.dp).fillMaxWidth()
 
 @Composable
 internal fun SettingsHeader(title: String, onBack: () -> Unit) {

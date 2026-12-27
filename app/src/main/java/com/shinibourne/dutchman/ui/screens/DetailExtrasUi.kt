@@ -1,5 +1,7 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.image.TileSize
+import com.shinibourne.dutchman.ui.tileSize
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -62,8 +64,8 @@ import com.shinibourne.dutchman.ui.theme.Parchment
  * nothing at all when it failed or is empty, so the page never shows an error for an extra.
  */
 
-/** Poster row tiles are 108×160dp with a title and a subtitle line under them. */
-private val POSTER_ROW_HEIGHT = 198.dp
+/** The title and the subtitle line under a poster. */
+private val POSTER_TEXT_HEIGHT = 38.dp
 private val CAST_ROW_HEIGHT = 124.dp
 private val ROW_PADDING = PaddingValues(horizontal = 20.dp)
 
@@ -355,13 +357,14 @@ private fun TrailerCard(trailer: Trailer, modifier: Modifier) {
 @Composable
 private fun PosterSkeletonRow() {
     val fill = MaterialTheme.colorScheme.surfaceVariant
+    val tile = tileSize()
     Row(
-        Modifier.padding(horizontal = 20.dp).height(POSTER_ROW_HEIGHT),
+        Modifier.padding(horizontal = 20.dp).height(tile.heightDp.dp + POSTER_TEXT_HEIGHT),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        repeat(4) {
-            Column(Modifier.width(108.dp)) {
-                Box(Modifier.size(width = 108.dp, height = 160.dp).clip(RoundedCornerShape(10.dp)).background(fill))
+        repeat(if (tile == TileSize.BIG) 8 else 4) {
+            Column(Modifier.width(tile.widthDp.dp)) {
+                Box(Modifier.size(width = tile.widthDp.dp, height = tile.heightDp.dp).clip(RoundedCornerShape(10.dp)).background(fill))
                 Box(Modifier.padding(top = 8.dp).size(width = 80.dp, height = 12.dp).clip(RoundedCornerShape(4.dp)).background(fill))
             }
         }

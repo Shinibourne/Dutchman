@@ -44,9 +44,9 @@ class ImageHelpersTest {
     }
 
     @Test fun tileSizeFollowsDensity() {
-        assertEquals(108, TileSize.widthPx(1f))
-        assertEquals(281, TileSize.widthPx(2.6f))
-        assertEquals(416, TileSize.heightPx(2.6f))
+        assertEquals(108, TileSize.PHONE.widthPx(1f))
+        assertEquals(281, TileSize.PHONE.widthPx(2.6f))
+        assertEquals(416, TileSize.PHONE.heightPx(2.6f))
     }
 
     @Test fun prefetchTakesTheNextTenSkippingGapsAndQueued() {

@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.image
 
+import com.shinibourne.dutchman.ui.tileSize
 import androidx.compose.foundation.layout.Spacer
 import android.content.Context
 import androidx.compose.foundation.background
@@ -47,10 +48,10 @@ import com.shinibourne.dutchman.ui.theme.Parchment
 private val FallbackTop = Color(0xFF3A1C24)
 
 /** The request every poster uses, shown or prefetched, so both hit the same memory and disk cache entry. */
-internal fun posterRequest(context: Context, url: String, density: Float): ImageRequest =
+internal fun posterRequest(context: Context, url: String, density: Float, tile: TileSize): ImageRequest =
     ImageRequest.Builder(context)
         .data(url)
-        .size(TileSize.widthPx(density), TileSize.heightPx(density))
+        .size(tile.widthPx(density), tile.heightPx(density))
         .scale(Scale.FILL)
         .memoryCachePolicy(CachePolicy.ENABLED)
         .diskCachePolicy(CachePolicy.ENABLED)
@@ -61,12 +62,13 @@ internal fun posterRequest(context: Context, url: String, density: Float): Image
 fun PosterImage(url: String?, title: String, modifier: Modifier = Modifier.fillMaxSize()) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
+    val tile = tileSize()
     var failed by remember(url) { mutableStateOf(false) }
     if (url.isNullOrBlank() || failed) {
         PosterFallback(title, modifier)
         return
     }
-    val request = remember(url, density) { posterRequest(context, url, density) }
+    val request = remember(url, density, tile) { posterRequest(context, url, density, tile) }
     AsyncImage(
         model = request,
         contentDescription = title,
@@ -139,14 +141,16 @@ fun PictureOrWheel(url: String?, wheelSize: Dp, modifier: Modifier = Modifier) {
 fun PrefetchPosters(urls: List<String?>, lastVisibleIndex: () -> Int) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
-    val queued = remember { HashSet<String>() }
+    val tile = tileSize()
+    // A new size is a new cache entry, so everything counts as not loaded yet.
+    val queued = remember(tile) { HashSet<String>() }
     val latestUrls by rememberUpdatedState(urls)
     val latestIndex by rememberUpdatedState(lastVisibleIndex)
     val last by remember { derivedStateOf { latestIndex() } }
-    LaunchedEffect(last, urls.size) {
+    LaunchedEffect(last, urls.size, tile) {
         for (url in PosterPrefetch.next(latestUrls, last, queued)) {
             queued += url
-            context.imageLoader.enqueue(posterRequest(context, url, density))
+            context.imageLoader.enqueue(posterRequest(context, url, density, tile))
         }
     }
 }
