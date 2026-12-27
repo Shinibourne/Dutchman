@@ -39,7 +39,7 @@ sealed class AnimeAction {
 data class AnimeEpisodeInfo(val title: String?, val thumbnail: String)
 
 object AnimeDetails {
-    const val EPISODES_PER_PAGE = 50
+    const val EPISODES_PER_PAGE = EpisodeList.PER_PAGE
 
     /** Up next, else the furthest unfinished episode, else the first; [history] is this title's entry. */
     fun action(anime: AnimeMedia, history: HistoryEntry?, resumes: Map<Int?, ResumeEntry>): AnimeAction {

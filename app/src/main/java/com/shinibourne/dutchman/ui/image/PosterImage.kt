@@ -1,8 +1,8 @@
 package com.shinibourne.dutchman.ui.image
 
+import androidx.compose.foundation.layout.Spacer
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -83,9 +83,10 @@ private fun PosterFallback(title: String, modifier: Modifier) {
         modifier = modifier
             .background(Brush.verticalGradient(listOf(FallbackTop, MaterialTheme.colorScheme.surface)))
             .padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // A set share of the height, so the wheel stays put however long the title is, clear of the rating above it.
+        Spacer(Modifier.weight(0.3f))
         Icon(
             painter = painterResource(R.drawable.ic_ship_wheel),
             contentDescription = null,
@@ -101,7 +102,7 @@ private fun PosterFallback(title: String, modifier: Modifier) {
             textAlign = TextAlign.Center,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 10.dp)
+            modifier = Modifier.weight(0.7f).padding(top = 10.dp)
         )
     }
 }

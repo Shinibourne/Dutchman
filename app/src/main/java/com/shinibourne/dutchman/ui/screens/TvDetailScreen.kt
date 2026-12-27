@@ -1,5 +1,10 @@
 package com.shinibourne.dutchman.ui.screens
 
+import java.util.Locale
+import java.text.SimpleDateFormat
+import java.text.DateFormat
+import androidx.compose.ui.draw.alpha
+import com.shinibourne.dutchman.presentation.state.EpisodeList
 import com.shinibourne.dutchman.ui.image.PictureOrWheel
 import com.shinibourne.dutchman.ui.theme.Background
 import com.shinibourne.dutchman.ui.image.ImageUrls
@@ -84,6 +89,7 @@ fun TvDetailScreen(
     sourcesRequest: SourcesRequest? = null,
     onSourcesRequestHandled: () -> Unit = {}
 ) {
+    val listState = rememberLazyListState()
     val detailState by viewModel.detailState.collectAsState()
     val selectedSeason by viewModel.selectedSeason.collectAsState()
     val selectedEpisode by viewModel.selectedEpisode.collectAsState()
@@ -189,7 +195,20 @@ fun TvDetailScreen(
                         emptyList()
                     }
 
-                LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                // Long seasons in parts of 50; opens on the one holding the episode being watched.
+                val pages = episodes.chunked(EpisodeList.PER_PAGE)
+                var pickedPage by rememberSaveable(selectedSeason) { mutableStateOf<Int?>(null) }
+                val watching = (upNext ?: resumeAt)?.takeIf { it.first == selectedSeason }?.second
+                val shownPage = (pickedPage ?: pages.indexOfFirst { page -> page.any { it.episodeNumber == watching } })
+                    .coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+                val newestSeason = !tvShow.seasons.isNullOrEmpty() && seasons.size > 1 && selectedSeason == seasons.last()
+                val today = remember { SourceEmptyState.today() }
+
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
                     item(key = "details") {
                         DetailsHeader(
                             title = tvShow.name,
@@ -252,9 +271,22 @@ fun TvDetailScreen(
                             }
                         }
                     }
-                    if (tab == DetailTab.EPISODES) items(episodes, key = { "episode-$selectedSeason-${it.episodeNumber}" }) { episode ->
+                    if (tab == DetailTab.EPISODES && pages.size > 1) {
+                        item(key = "ranges-$selectedSeason") {
+                            EpisodeRangeRow(
+                                ranges = pages.map { it.first().episodeNumber..it.last().episodeNumber },
+                                shown = shownPage,
+                                onPick = { pickedPage = it }
+                            ) { openSources(selectedSeason, it) }
+                        }
+                    }
+                    if (tab == DetailTab.EPISODES) items(
+                        pages.getOrNull(shownPage).orEmpty(),
+                        key = { "episode-$selectedSeason-${it.episodeNumber}" }
+                    ) { episode ->
                         val at = selectedSeason to episode.episodeNumber
-                        EpisodeRow(episode, resumes[at], current = at == (upNext ?: resumeAt)) {
+                        val upcoming = EpisodeList.upcoming(episode, newestSeason, today)
+                        EpisodeRow(episode, resumes[at], current = at == (upNext ?: resumeAt), upcoming = upcoming) {
                             openSources(at.first, at.second)
                         }
                     }
@@ -281,7 +313,11 @@ fun TvDetailScreen(
                 }
             }
         }
-        BoxBackButton(onBackClick, Modifier.align(Alignment.TopStart))
+        DetailsTopBar(
+            title = (detailState as? UiState.Success)?.data?.name,
+            scrolled = titleScrolledAway(listState),
+            onBackClick = onBackClick
+        )
     }
 }
 
@@ -293,15 +329,23 @@ private fun tvMeta(show: TvShowDto): String = DetailsMeta.line(
 )
 
 @Composable
-private fun EpisodeRow(episode: TmdbEpisodeDto, resume: ResumeEntry?, current: Boolean, onClick: () -> Unit) {
+private fun EpisodeRow(
+    episode: TmdbEpisodeDto,
+    resume: ResumeEntry?,
+    current: Boolean,
+    upcoming: EpisodeList.Upcoming?,
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 1.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(if (current) Red.copy(alpha = 0.08f) else Color.Transparent)
+            // Still opens: TMDB's dates are sometimes wrong, and the source list says when there is nothing yet.
             .clickable(onClick = onClick)
-            .padding(8.dp),
+            .padding(8.dp)
+            .alpha(if (upcoming != null) 0.6f else 1f),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -327,22 +371,31 @@ private fun EpisodeRow(episode: TmdbEpisodeDto, resume: ResumeEntry?, current: B
             }
         }
         Column(modifier = Modifier.weight(1f)) {
+            val number = "Episode ${episode.episodeNumber}"
+            val name = EpisodeList.name(episode.episodeNumber, episode.name)
+            // An unnamed episode has its number as the title, so not above it as well.
+            val small = listOfNotNull(number.takeIf { name != null }, DetailsMeta.runtime(episode.runtime))
+            if (small.isNotEmpty()) Text(small.joinToString(" · "), fontSize = 12.sp, color = Muted)
             Text(
-                listOfNotNull("Episode ${episode.episodeNumber}", DetailsMeta.runtime(episode.runtime))
-                    .joinToString(" · "),
-                fontSize = 12.sp,
-                color = Muted
-            )
-            Text(
-                episode.name ?: "Episode ${episode.episodeNumber}",
+                name ?: number,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            when (upcoming) {
+                is EpisodeList.Upcoming.On -> Text("Out ${shortDate(upcoming.date)}", fontSize = 12.sp, color = Gold)
+                EpisodeList.Upcoming.NoDate -> Text("Not out yet", fontSize = 12.sp, color = Gold)
+                null -> {}
+            }
         }
     }
 }
+
+/** "5 Jan 2027" in the phone's own style; the date as it is when it can't be read. */
+private fun shortDate(date: String): String = runCatching {
+    DateFormat.getDateInstance(DateFormat.MEDIUM).format(SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(date)!!)
+}.getOrDefault(date)
 
 /** Seasons from TMDB (Season 0 "Specials" skipped); 1..10 only when TMDB lists none. */
 internal fun seasonChoices(show: TvShowDto): List<Int> =

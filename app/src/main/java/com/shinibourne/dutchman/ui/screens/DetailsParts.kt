@@ -1,5 +1,12 @@
 package com.shinibourne.dutchman.ui.screens
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +66,54 @@ fun BoxBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
     }
+}
+
+/** The back button; once the page has [scrolled] past its title, on a bar with that title, so nothing shows through. */
+@Composable
+fun DetailsTopBar(title: String?, scrolled: Boolean, onBackClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth()) {
+        if (scrolled) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Background)
+                    // Keeps taps off the tabs and buttons that are under it.
+                    .pointerInput(Unit) { detectTapGestures {} }
+                    .statusBarsPadding()
+                    .height(72.dp)
+                    .padding(start = 68.dp, end = 20.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    title.orEmpty(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        BoxBackButton(onBackClick)
+    }
+}
+
+/** How far down the page's title is out of sight, or nearly. */
+internal val TitleScroll = 200.dp
+
+@Composable
+internal fun titleScrolledAway(list: LazyListState): Boolean {
+    val limit = with(LocalDensity.current) { TitleScroll.roundToPx() }
+    val away by remember(list, limit) {
+        derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > limit }
+    }
+    return away
+}
+
+@Composable
+internal fun titleScrolledAway(page: ScrollState): Boolean {
+    val limit = with(LocalDensity.current) { TitleScroll.roundToPx() }
+    val away by remember(page, limit) { derivedStateOf { page.value > limit } }
+    return away
 }
 
 /** Backdrop, title, meta row, overview and the primary button, shared by the movie, TV and anime screens. */
