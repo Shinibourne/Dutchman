@@ -60,6 +60,7 @@ fun MovieDetailScreen(
     sourcesRequest: SourcesRequest? = null,
     onSourcesRequestHandled: () -> Unit = {}
 ) {
+    val pageScroll = rememberScrollState()
     val detailState by viewModel.detailState.collectAsState()
     val streamState by viewModel.streamState.collectAsState()
     val context = LocalContext.current
@@ -118,7 +119,7 @@ fun MovieDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(pageScroll)
                         .padding(bottom = 24.dp)
                 ) {
                     DetailsHeader(
@@ -165,6 +166,10 @@ fun MovieDetailScreen(
                 }
             }
         }
-        BoxBackButton(onBackClick, Modifier.align(Alignment.TopStart))
+        DetailsTopBar(
+            title = (detailState as? UiState.Success)?.data?.title,
+            scrolled = titleScrolledAway(pageScroll),
+            onBackClick = onBackClick
+        )
     }
 }

@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.presentation.state.EpisodeList
 import com.shinibourne.dutchman.ui.image.PictureOrWheel
 import com.shinibourne.dutchman.ui.theme.Background
 import androidx.compose.foundation.background
@@ -18,9 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -32,7 +31,6 @@ import com.shinibourne.dutchman.presentation.state.AnimeDetails
 import com.shinibourne.dutchman.presentation.state.AnimeEpisodeInfo
 import com.shinibourne.dutchman.ui.theme.Gold
 import com.shinibourne.dutchman.ui.theme.Muted
-import com.shinibourne.dutchman.ui.theme.OnGold
 import com.shinibourne.dutchman.ui.theme.Outline
 import com.shinibourne.dutchman.ui.theme.Red
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -172,6 +170,7 @@ fun AnimeDetailScreen(
     sourcesRequest: SourcesRequest? = null,
     onSourcesRequestHandled: () -> Unit = {}
 ) {
+    val listState = rememberLazyListState()
     val detail by viewModel.detail.collectAsState()
     val streams by viewModel.streams.collectAsState()
     val selected by viewModel.selectedEpisode.collectAsState()
@@ -253,12 +252,12 @@ fun AnimeDetailScreen(
 
                 val ranges = AnimeDetails.ranges(count)
                 val shownPage = page.coerceIn(0, (ranges.size - 1).coerceAtLeast(0))
-                val rangeRow = rememberLazyListState()
-                LaunchedEffect(shownPage, ranges.size) {
-                    if (ranges.size > 1) rangeRow.animateScrollToItem(shownPage)
-                }
 
-                LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
                     item(key = "details") {
                         DetailsHeader(
                             title = anime.title,
@@ -295,28 +294,20 @@ fun AnimeDetailScreen(
                     }
                     if (showEpisodes && ranges.size > 1) {
                         item(key = "ranges") {
-                            LazyRow(
-                                state = rangeRow,
-                                modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                itemsIndexed(ranges) { index, range ->
-                                    val chosen = index == shownPage
-                                    PillChip(
-                                        label = "${range.first}–${range.last}",
-                                        onClick = { page = index },
-                                        background = if (chosen) Gold else Color.Transparent,
-                                        content = if (chosen) OnGold else Color(0xFFC9C1B0),
-                                        border = if (chosen) Gold else Outline,
-                                        height = 36
-                                    )
-                                }
+                            EpisodeRangeRow(ranges, shownPage, onPick = { page = it }) { episode ->
+                                page = AnimeDetails.pageOf(episode, count)
+                                openSources(episode)
                             }
                         }
                     }
                     val episodes = if (showEpisodes) ranges.getOrNull(shownPage)?.toList().orEmpty() else emptyList()
-                    items(episodes, key = { "episode-$it" }) { episode ->
+                    val grid = EpisodeList.asGrid(episodes, streaming.keys)
+                    if (grid) {
+                        items(episodes.chunked(EpisodeList.GRID_COLUMNS), key = { "episodes-${it.first()}" }) { row ->
+                            EpisodeGridRow(row, current, watched, resumes) { openSources(it) }
+                        }
+                    }
+                    if (!grid) items(episodes, key = { "episode-$it" }) { episode ->
                         AnimeEpisodeRow(
                             episode = episode,
                             info = streaming[episode],
@@ -344,7 +335,11 @@ fun AnimeDetailScreen(
                 }
             }
         }
-        BoxBackButton(onBackClick, Modifier.align(Alignment.TopStart))
+        DetailsTopBar(
+            title = (detail as? UiState.Success)?.data?.title,
+            scrolled = titleScrolledAway(listState),
+            onBackClick = onBackClick
+        )
     }
 }
 
