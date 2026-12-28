@@ -26,6 +26,19 @@ object FileSelector {
 
     fun isVideo(path: String): Boolean = extensionOf(path) in VIDEO_EXTENSIONS
 
+    /** Archives, disc images, programs and scripts. Named like an episode they are fakes, and often malware. */
+    private val NEVER_VIDEO = setOf(
+        "zip", "zipx", "rar", "7z", "tar", "gz", "iso", "exe", "msi", "scr", "bat", "cmd", "vbs", "ps1", "lnk", "jar",
+        "apk", "dmg"
+    )
+
+    /** Site tags after the file name: "Show.S01E01.zip [EZTV]". */
+    private val trailingTags = Regex("""(\s*\[[^\]]*])+\s*$""")
+
+    /** True when [name], a file or a release, says that it can't be played. */
+    fun isNeverVideo(name: String): Boolean =
+        extensionOf(name.trim()) in NEVER_VIDEO || extensionOf(name.replace(trailingTags, "").trim()) in NEVER_VIDEO
+
     /** BitTorrent v1 alignment padding files are never playable. */
     fun isPadFile(path: String): Boolean {
         val name = path.substringAfterLast('/')
@@ -33,7 +46,7 @@ object FileSelector {
     }
 
     /**
-     * Picks the file to stream: [fileIdx] when it exists in [files], otherwise the largest
+     * Picks the file to stream: [fileIdx] when it exists in [files] and isn't an archive or program, otherwise the largest
      * video file. Returns the file's `index`, or null if nothing playable exists.
      * With a [target] and no usable [fileIdx], the file is matched by the episode number in its name instead.
      * A regular TV [target] also rejects a [fileIdx] whose name states another episode.
@@ -44,7 +57,7 @@ object FileSelector {
     /** [select], plus which rule picked the file (for logs). */
     fun explain(files: List<TorrentFileEntry>, fileIdx: Int?, target: EpisodeTarget? = null): FileSelection {
         if (fileIdx != null) {
-            files.firstOrNull { it.index == fileIdx && !isPadFile(it.path) && !isOtherEpisode(it.path, target) }
+            files.firstOrNull { it.index == fileIdx && !isPadFile(it.path) && !isNeverVideo(it.path) && !isOtherEpisode(it.path, target) }
                 ?.let { return FileSelection(it.index, SelectedVia.FILE_IDX) }
         }
         val videos = files.filter { !isPadFile(it.path) && isVideo(it.path) }
