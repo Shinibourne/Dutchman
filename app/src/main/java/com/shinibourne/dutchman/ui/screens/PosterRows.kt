@@ -98,13 +98,7 @@ fun PosterRowSection(
     LoadMoreEffect(row, { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }, onLoadMore)
     PrefetchPosters(row.posters.map { it.imageUrl }) { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(title, style = sectionTitleStyle(), modifier = Modifier.weight(1f))
-            TextButton(onClick = onSeeAll) { Text("See all", fontSize = 13.sp) }
-        }
+        RowHeader(title, onSeeAll)
         if (row.posters.isEmpty() && !row.loading && row.error == null) {
             Text("Nothing found.", modifier = Modifier.padding(horizontal = 16.dp))
         }
@@ -135,12 +129,7 @@ fun PosterGrid(
     LoadMoreEffect(row, { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }, onLoadMore)
     PrefetchPosters(row.posters.map { it.imageUrl }) { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-            }
-            Text(title, style = sectionTitleStyle())
-        }
+        GridHeader(title, onBack)
         if (row.posters.isEmpty() && !row.loading && row.error == null) {
             Text("Nothing found.", modifier = Modifier.padding(horizontal = 16.dp))
         }
@@ -160,6 +149,29 @@ fun PosterGrid(
                 }
             }
         }
+    }
+}
+
+/** A row's title with its "See all" button. */
+@Composable
+internal fun RowHeader(title: String, onSeeAll: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(title, style = sectionTitleStyle(), modifier = Modifier.weight(1f))
+        TextButton(onClick = onSeeAll) { Text("See all", fontSize = 13.sp) }
+    }
+}
+
+/** The back arrow and title above a "See all" grid. */
+@Composable
+internal fun GridHeader(title: String, onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+        }
+        Text(title, style = sectionTitleStyle())
     }
 }
 
