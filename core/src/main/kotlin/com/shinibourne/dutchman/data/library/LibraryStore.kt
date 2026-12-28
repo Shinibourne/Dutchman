@@ -1,9 +1,9 @@
 package com.shinibourne.dutchman.data.library
 
-import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.shinibourne.dutchman.data.backup.BackupDocument
 import com.shinibourne.dutchman.data.backup.BackupMerge
 import com.shinibourne.dutchman.data.backup.LibraryMerge
@@ -18,12 +18,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private val Context.libraryDataStore by preferencesDataStore(name = "library")
-
 /** "Your stash" and "Continue the voyage", one JSON string per list in DataStore. Both flows are newest first. */
-class LibraryStore private constructor(context: Context) {
-    private val appContext = context.applicationContext
-    private val dataStore = appContext.libraryDataStore
+class LibraryStore(private val dataStore: DataStore<Preferences>, private val resume: ResumeStore) {
     private val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val stash: Flow<List<StashEntry>> = dataStore.data.map { LibraryCodec.decodeStash(it[STASH_KEY]) }
@@ -56,7 +52,7 @@ class LibraryStore private constructor(context: Context) {
 
     /** "Remove from Continue": drops the title from the history and every resume position saved for it. */
     fun removeFromContinueAsync(kind: LibraryKind, id: Int) {
-        ResumeStore.get(appContext).clearWhereAsync { LibraryLogic.resumeKeyBelongs(it, kind, id) }
+        resume.clearWhereAsync { LibraryLogic.resumeKeyBelongs(it, kind, id) }
         writeScope.launch {
             dataStore.edit { prefs ->
                 val updated = LibraryLogic.removeHistory(LibraryCodec.decodeHistory(prefs[HISTORY_KEY]), kind, id)
@@ -92,13 +88,5 @@ class LibraryStore private constructor(context: Context) {
     companion object {
         private val STASH_KEY = stringPreferencesKey("stash_json")
         private val HISTORY_KEY = stringPreferencesKey("history_json")
-
-        @Volatile
-        private var instance: LibraryStore? = null
-
-        fun get(context: Context): LibraryStore =
-            instance ?: synchronized(this) {
-                instance ?: LibraryStore(context).also { instance = it }
-            }
     }
 }

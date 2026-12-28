@@ -1,12 +1,12 @@
 package com.shinibourne.dutchman.data.logs
 
+import com.shinibourne.dutchman.data.AppStores
 import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.os.Process
 import com.shinibourne.dutchman.BuildConfig
 import com.shinibourne.dutchman.data.debrid.DebridKeyCipher
-import com.shinibourne.dutchman.data.settings.SettingsStore
 import kotlinx.coroutines.flow.first
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -20,7 +20,7 @@ object LogExport {
     fun fileName(now: Long): String = "dutchman-log-${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))}.txt"
 
     suspend fun write(context: Context, uri: Uri) {
-        val debridKey = SettingsStore.get(context).debridConfig.first().key?.let(DebridKeyCipher::decrypt)
+        val debridKey = AppStores.settings.debridConfig.first().key?.let(DebridKeyCipher::decrypt)
         val secrets = listOfNotNull(BuildConfig.TMDB_API_KEY, debridKey)
         val lines = ArrayDeque<String>()
         val logcat = ProcessBuilder("logcat", "-d", "-v", "threadtime", "--pid=${Process.myPid()}")

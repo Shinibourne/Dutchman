@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.data.AppStores
 import com.shinibourne.dutchman.ui.isTwoPane
 import java.util.Locale
 import java.text.SimpleDateFormat
@@ -45,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,9 +58,7 @@ import com.shinibourne.dutchman.data.playback.ResumeEntry
 import com.shinibourne.dutchman.data.library.HistoryEntry
 import com.shinibourne.dutchman.data.library.LibraryKind
 import com.shinibourne.dutchman.data.library.LibraryLogic
-import com.shinibourne.dutchman.data.library.LibraryStore
 import com.shinibourne.dutchman.data.library.StashEntry
-import com.shinibourne.dutchman.data.playback.ResumeStore
 import com.shinibourne.dutchman.data.playback.SourcesRequest
 import com.shinibourne.dutchman.presentation.state.DetailsMeta
 import com.shinibourne.dutchman.presentation.state.SourceEmptyState
@@ -97,11 +95,10 @@ fun TvDetailScreen(
     val selectedEpisode by viewModel.selectedEpisode.collectAsState()
     val streamState by viewModel.streamState.collectAsState()
     val episodesBySeason by viewModel.episodes.collectAsState()
-    val context = LocalContext.current
     // Null until the store has been read.
-    val resumeEntries by remember { ResumeStore.get(context).entries }
+    val resumeEntries by remember { AppStores.resume.entries }
         .collectAsState(initial = null as Map<String, ResumeEntry>?)
-    val library = remember { LibraryStore.get(context) }
+    val library = AppStores.library
     val stash by library.stash.collectAsState(initial = emptyList())
     // Null until the history has been read.
     val history by remember { library.history }.collectAsState(initial = null as List<HistoryEntry>?)

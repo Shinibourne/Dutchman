@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.presentation.viewmodel
 
+import com.shinibourne.dutchman.data.AppStores
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -9,15 +10,12 @@ import com.shinibourne.dutchman.data.backup.BackupDocument
 import com.shinibourne.dutchman.data.backup.BackupFormat
 import com.shinibourne.dutchman.data.backup.BackupParseResult
 import com.shinibourne.dutchman.data.backup.ImportCounts
-import com.shinibourne.dutchman.data.library.LibraryStore
 import com.shinibourne.dutchman.data.logs.LogExport
-import com.shinibourne.dutchman.data.playback.ResumeStore
 import com.shinibourne.dutchman.data.settings.AppLanguage
 import com.shinibourne.dutchman.data.settings.CacheStorage
 import com.shinibourne.dutchman.data.settings.LanguagePrefs
 import com.shinibourne.dutchman.data.settings.QualityPreference
 import com.shinibourne.dutchman.data.settings.SubtitleChoice
-import com.shinibourne.dutchman.data.settings.SettingsStore
 import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import com.shinibourne.dutchman.data.update.UpdateChecker
 import com.shinibourne.dutchman.data.update.UpdateResult
@@ -40,9 +38,9 @@ import java.io.IOException
 /** "Captain's quarters": the default player, storage clean-up and backup export/import. */
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application
-    private val settings = SettingsStore.get(app)
-    private val library = LibraryStore.get(app)
-    private val resume = ResumeStore.get(app)
+    private val settings = AppStores.settings
+    private val library = AppStores.library
+    private val resume = AppStores.resume
     private val cacheRoot = CacheStorage.torrentRoot(app.cacheDir)
 
     val playerMode: StateFlow<PlayerMode> =

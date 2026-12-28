@@ -92,12 +92,12 @@ fun rememberProbedSources(items: List<SourceItem>?, probe: SourceProbeCoordinato
     }
     // The debrid cache check runs beside the probing and never holds the list back.
     LaunchedEffect(items) {
-        if (items != null) DebridSession.check(context.applicationContext, items.map { it.option.infoHash })
+        if (items != null) DebridSession.check(items.map { it.option.infoHash })
     }
     val known by DebridSession.known.collectAsState()
     val debrid by produceState("" to emptySet<Pair<String, Int?>>(), items, known) {
         value = withContext(Dispatchers.Default) {
-            val name = DebridSession.provider(context.applicationContext)?.name
+            val name = DebridSession.provider()?.name
             if (name == null) "" to emptySet() else name to items.orEmpty().map { it.option }.filter { option ->
                 val files = known[option.infoHash.lowercase()].orEmpty()
                 DebridFiles.offers(files, option.fileIdx, option.target)

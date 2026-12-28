@@ -1,9 +1,9 @@
 package com.shinibourne.dutchman.data.debrid
 
-import android.content.Context
-import android.util.Log
+import com.shinibourne.dutchman.AppConfig
+import com.shinibourne.dutchman.data.AppStores
+import com.shinibourne.dutchman.data.logs.AppLog
 import com.shinibourne.dutchman.data.addon.TorrentOption
-import com.shinibourne.dutchman.data.settings.SettingsStore
 import com.shinibourne.dutchman.data.torrent.ExternalStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -40,10 +40,10 @@ object DebridSession {
     private var current: Pair<DebridConfig, DebridProvider>? = null
 
     /** Null when debrid is off or there is no key. */
-    suspend fun provider(context: Context): DebridProvider? = withContext(Dispatchers.IO) {
-        val config = SettingsStore.get(context).debridConfig.first()
+    suspend fun provider(): DebridProvider? = withContext(Dispatchers.IO) {
+        val config = AppStores.settings.debridConfig.first()
         if (!config.enabled) return@withContext null
-        val key = config.key?.let(DebridKeyCipher::decrypt) ?: return@withContext null
+        val key = config.key?.let { AppConfig.keyCipher?.decrypt(it) } ?: return@withContext null
         synchronized(this@DebridSession) {
             current?.takeIf { it.first == config }?.second ?: config.service.create(key).also {
                 current = config to it
@@ -65,9 +65,9 @@ object DebridSession {
     }
 
     /** Checks the hashes not checked in the last 30 minutes. Failures are logged and otherwise ignored. */
-    suspend fun check(context: Context, hashes: List<String>) {
+    suspend fun check(hashes: List<String>) {
         try {
-            val provider = provider(context) ?: return
+            val provider = provider() ?: return
             val missing = HashBatches.of(hashes).flatten().filter { cache.get(it) == null }
             _known.value = cache.snapshot()
             if (missing.isNotEmpty()) fetch(provider, missing)
@@ -141,7 +141,6 @@ object DebridSession {
     private fun codeOf(error: Throwable): String = (error as? DebridException)?.code ?: error.javaClass.simpleName
 
     private fun log(message: String) {
-        // android.util.Log is not available in local unit tests.
-        runCatching { Log.i(TAG, message) }
+        AppLog.i(TAG, message)
     }
 }

@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman
 
+import com.shinibourne.dutchman.data.AppStores
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -64,12 +65,10 @@ import com.shinibourne.dutchman.data.playback.PlaybackItem
 import com.shinibourne.dutchman.data.playback.ResumeEntry
 import com.shinibourne.dutchman.data.playback.ResumeOption
 import com.shinibourne.dutchman.data.playback.ResumePolicy
-import com.shinibourne.dutchman.data.playback.ResumeStore
 import com.shinibourne.dutchman.data.playback.SeasonSize
 import com.shinibourne.dutchman.data.playback.SourcesRequest
 import com.shinibourne.dutchman.data.search.SearchFilter
 import com.shinibourne.dutchman.BuildConfig
-import com.shinibourne.dutchman.data.settings.SettingsStore
 import com.shinibourne.dutchman.data.torrent.StreamPlan
 import com.shinibourne.dutchman.data.torrent.StreamState
 import com.shinibourne.dutchman.data.torrent.TorrentEngine
@@ -222,16 +221,16 @@ fun DutchmanApp() {
             starting = true
             startJob?.cancel()
             startJob = scope.launch {
-                val mode = runCatching { SettingsStore.get(context).playerMode.first() }.getOrDefault(PlayerMode.AUTO)
+                val mode = runCatching { AppStores.settings.playerMode.first() }.getOrDefault(PlayerMode.AUTO)
                 ensureActive()
                 playerMode = mode
-                val chosen = runCatching { SettingsStore.get(context).languagePrefs.first() }.getOrDefault(LanguagePrefs())
+                val chosen = runCatching { AppStores.settings.languagePrefs.first() }.getOrDefault(LanguagePrefs())
                 ensureActive()
                 languages = chosen
                 // Anime opens in VLC: initialise it and libass while the torrent buffers.
                 if (anilistId != null && mode == PlayerMode.AUTO) VlcWarmUp.start(context)
                 // The engine fetches the resume position's pieces along with the head and tail.
-                val saved = runCatching { ResumeStore.get(context).get(item.key) }.getOrNull()
+                val saved = runCatching { AppStores.resume.get(item.key) }.getOrNull()
                 ensureActive()
                 val resume = saved?.takeIf(ResumePolicy::shouldOffer)
                 TorrentStreamService.start(context, option, resume?.positionMs, resume?.durationMs)
@@ -364,14 +363,14 @@ fun DutchmanApp() {
 
     // Not in debug builds: a release has another app ID, so it would install next to this one. "Check now" still works.
     LaunchedEffect(Unit) {
-        if (!BuildConfig.DEBUG) UpdateChecker.checkDaily(context)
+        if (!BuildConfig.DEBUG) UpdateChecker.checkDaily()
     }
     val update by UpdateChecker.prompt.collectAsState()
     // Only where nothing is playing or being picked.
     if (route == Screen.Home.route || route == Screen.Settings.route) update?.let { offered ->
         fun answered() {
             UpdateChecker.close()
-            scope.launch { SettingsStore.get(context).setUpdateDismissed(offered.version) }
+            scope.launch { AppStores.settings.setUpdateDismissed(offered.version) }
         }
         UpdateDialog(
             update = offered,

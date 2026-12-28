@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.presentation.viewmodel
 
+import com.shinibourne.dutchman.data.AppStores
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,7 +8,6 @@ import com.shinibourne.dutchman.data.debrid.DebridException
 import com.shinibourne.dutchman.data.debrid.DebridKeyCipher
 import com.shinibourne.dutchman.data.debrid.DebridSession
 import com.shinibourne.dutchman.data.debrid.DebridService
-import com.shinibourne.dutchman.data.settings.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 
 /** The "Debrid" section of Settings. The saved key is never read back into the UI. */
 class DebridSettingsViewModel(application: Application) : AndroidViewModel(application) {
-    private val settings = SettingsStore.get(application)
+    private val settings = AppStores.settings
 
     private val config = settings.debridConfig.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

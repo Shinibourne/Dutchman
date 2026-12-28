@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.data.AppStores
 import com.shinibourne.dutchman.ui.isLowScreen
 import com.shinibourne.dutchman.ui.isBigScreen
 import com.shinibourne.dutchman.ui.isTwoPane
@@ -47,14 +48,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import com.shinibourne.dutchman.data.library.LibraryKind
 import com.shinibourne.dutchman.data.library.LibraryLogic
-import com.shinibourne.dutchman.data.library.LibraryStore
 import com.shinibourne.dutchman.data.library.StashEntry
 import com.shinibourne.dutchman.data.playback.AnimeResume
 import com.shinibourne.dutchman.data.playback.ResumeEntry
-import com.shinibourne.dutchman.data.playback.ResumeStore
 import com.shinibourne.dutchman.data.playback.SourcesRequest
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -181,11 +179,10 @@ fun AnimeDetailScreen(
     val selected by viewModel.selectedEpisode.collectAsState()
     val related by viewModel.related.collectAsState()
     val similar by viewModel.similar.collectAsState()
-    val context = LocalContext.current
-    val library = remember { LibraryStore.get(context) }
+    val library = AppStores.library
     val stash by library.stash.collectAsState(initial = emptyList())
     // Null until the store has been read.
-    val resumeEntries by remember { ResumeStore.get(context).entries }
+    val resumeEntries by remember { AppStores.resume.entries }
         .collectAsState(initial = null as Map<String, ResumeEntry>?)
     val history by remember { library.history }.collectAsState(initial = null as List<HistoryEntry>?)
     // Saved, so coming back from the player lands on the source list again.

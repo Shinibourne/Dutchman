@@ -1,26 +1,23 @@
 package com.shinibourne.dutchman.data.settings
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.shinibourne.dutchman.data.debrid.DebridConfig
 import com.shinibourne.dutchman.data.debrid.DebridPrefs
 import com.shinibourne.dutchman.data.debrid.DebridService
 import kotlinx.coroutines.flow.distinctUntilChanged
-import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.shinibourne.dutchman.ui.player.PlayerMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.settingsDataStore by preferencesDataStore(name = "settings")
-
 data class UpdateState(val enabled: Boolean, val lastCheckMs: Long, val dismissedVersion: String?)
 
 /** The user's settings, in DataStore. The only secret is stored encrypted; a backup never reads from here. */
-class SettingsStore private constructor(context: Context) {
-    private val dataStore = context.applicationContext.settingsDataStore
+class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     /** The "Default player" choice; [PlayerMode.AUTO] until one is made. */
     val playerMode: Flow<PlayerMode> = dataStore.data.map { PlayerMode.fromStored(it[PLAYER_MODE_KEY]) }
@@ -111,13 +108,5 @@ class SettingsStore private constructor(context: Context) {
         private val SUBTITLE_LANGUAGE_KEY = stringPreferencesKey("subtitle_language")
         private val WARN_MOBILE_KEY = booleanPreferencesKey("warn_mobile_data")
         private const val ORIGINAL_AUDIO = "original"
-
-        @Volatile
-        private var instance: SettingsStore? = null
-
-        fun get(context: Context): SettingsStore =
-            instance ?: synchronized(this) {
-                instance ?: SettingsStore(context).also { instance = it }
-            }
     }
 }

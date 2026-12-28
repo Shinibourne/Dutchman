@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.data.AppStores
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.shinibourne.dutchman.data.library.LibraryKind
-import com.shinibourne.dutchman.data.library.LibraryStore
 import com.shinibourne.dutchman.presentation.viewmodel.HomeRow
 import com.shinibourne.dutchman.presentation.viewmodel.HomeRowState
 import com.shinibourne.dutchman.presentation.viewmodel.HomeViewModel
@@ -35,7 +34,6 @@ fun CatalogTab(
 ) {
     // Keyed so each tab has its own scroll position and "See all".
     key(tv) {
-        val context = LocalContext.current
         val states by viewModel.rows.collectAsState()
         var seeAll by rememberSaveable(key = "seeAll-$tv") { mutableStateOf<HomeRow?>(null) }
         var seeAllLibrary by rememberSaveable(key = "seeAllLibrary-$tv") { mutableStateOf<LibraryList?>(null) }
@@ -43,7 +41,7 @@ fun CatalogTab(
         val views = rememberSaveableStateHolder()
         val listState = rememberLazyListState()
         val rows = HomeRow.entries.filter { it.tv == tv }
-        val library = remember { LibraryStore.get(context) }
+        val library = AppStores.library
         val history by library.history.collectAsState(initial = null)
         val stash by library.stash.collectAsState(initial = null)
         fun state(row: HomeRow) = states[row] ?: HomeRowState(loading = true)

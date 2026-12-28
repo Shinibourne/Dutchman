@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.data.AppStores
 import androidx.compose.material3.ButtonDefaults
 import android.app.Activity
 import android.content.Context
@@ -14,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.shinibourne.dutchman.data.settings.LanguagePrefs
-import com.shinibourne.dutchman.data.settings.SettingsStore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,9 +78,7 @@ import com.shinibourne.dutchman.data.playback.NextEpisode
 import com.shinibourne.dutchman.data.playback.PlaybackItem
 import com.shinibourne.dutchman.data.playback.ResumeEntry
 import com.shinibourne.dutchman.data.library.LibraryLogic
-import com.shinibourne.dutchman.data.library.LibraryStore
 import com.shinibourne.dutchman.data.playback.ResumePolicy
-import com.shinibourne.dutchman.data.playback.ResumeStore
 import com.shinibourne.dutchman.data.torrent.StreamPlan
 import com.shinibourne.dutchman.data.torrent.StreamState
 import com.shinibourne.dutchman.data.torrent.StreamStatus
@@ -133,8 +131,8 @@ fun PlayerScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentItem by rememberUpdatedState(item)
-    val resumeStore = remember(context) { ResumeStore.get(context) }
-    val libraryStore = remember(context) { LibraryStore.get(context) }
+    val resumeStore = AppStores.resume
+    val libraryStore = AppStores.library
 
     var errorMessage by remember { mutableStateOf<String?>(null) }
     // Set only when no backend is left to try (ExoPlayer switched to LibVLC already, or the mode forbids it).
@@ -441,7 +439,7 @@ fun PlayerScreen(
     val blockedByError = formatError || engineError != null || errorMessage != null
 
     // Autoplay: read live, so turning it off in Settings mid-episode counts.
-    val settingsStore = remember(context) { SettingsStore.get(context) }
+    val settingsStore = AppStores.settings
     val autoplayNext by remember(settingsStore) { settingsStore.autoplayNext }.collectAsState(initial = true)
     var autoplayCancelled by remember(backend) { mutableStateOf(false) }
     val playbackPosition by backend.position.collectAsState()
