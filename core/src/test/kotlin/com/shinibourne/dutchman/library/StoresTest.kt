@@ -11,11 +11,13 @@ import com.shinibourne.dutchman.ui.player.PlayerMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /** The stores on real files, without Android. */
 class StoresTest {
@@ -50,5 +52,24 @@ class StoresTest {
         assertEquals(PlayerMode.AUTO, store.playerMode.first())
         store.setPlayerMode(PlayerMode.VLC_ONLY)
         assertEquals(PlayerMode.VLC_ONLY, store.playerMode.first())
+    }
+
+    /** A new install reads each list while something is already being saved to it. */
+    @Test
+    fun theFirstWriteSurvivesAReadAtTheSameTime() = runBlocking {
+        val errors = ConcurrentLinkedQueue<Throwable>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> errors += e }
+        try {
+            repeat(200) { round ->
+                val store = LibraryStore(open("library$round"), ResumeStore(open("resume$round")))
+                val entry = StashEntry(LibraryKind.MOVIE, round, "Sintel", null, 1L)
+                store.toggleStashAsync(entry)
+                val seen = withTimeoutOrNull(5_000) { store.stash.first { it.isNotEmpty() } }
+                assertEquals("round $round, on disk ${store.snapshot().stash}, errors $errors", listOf(entry), seen)
+            }
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
     }
 }
