@@ -38,13 +38,14 @@ fun CatalogTab(
         val context = LocalContext.current
         val states by viewModel.rows.collectAsState()
         var seeAll by rememberSaveable(key = "seeAll-$tv") { mutableStateOf<HomeRow?>(null) }
+        var seeAllLibrary by rememberSaveable(key = "seeAllLibrary-$tv") { mutableStateOf<LibraryList?>(null) }
         // "See all" replaces the rows; this keeps how far each one was swiped for the way back.
         val views = rememberSaveableStateHolder()
         val listState = rememberLazyListState()
         val rows = HomeRow.entries.filter { it.tv == tv }
         val library = remember { LibraryStore.get(context) }
-        val history by library.history.collectAsState(initial = emptyList())
-        val stash by library.stash.collectAsState(initial = emptyList())
+        val history by library.history.collectAsState(initial = null)
+        val stash by library.stash.collectAsState(initial = null)
         fun state(row: HomeRow) = states[row] ?: HomeRowState(loading = true)
 
         val open = seeAll
@@ -55,6 +56,19 @@ fun CatalogTab(
                 onClick = onClick,
                 onLoadMore = { viewModel.loadMore(open) },
                 onBack = { seeAll = null }
+            )
+        } else if (onLibraryClick != null && seeAllLibrary == LibraryList.CONTINUE) {
+            ContinueGrid(
+                history = history,
+                onOpen = { onLibraryClick(it.kind, it.id) },
+                onRemove = { library.removeFromContinueAsync(it.kind, it.id) },
+                onBack = { seeAllLibrary = null }
+            )
+        } else if (onLibraryClick != null && seeAllLibrary == LibraryList.STASH) {
+            StashGrid(
+                stash = stash,
+                onOpen = { onLibraryClick(it.kind, it.id) },
+                onBack = { seeAllLibrary = null }
             )
         } else {
             views.SaveableStateProvider("rows") {
@@ -75,18 +89,25 @@ fun CatalogTab(
                         )
                     }
                     if (onLibraryClick != null) {
-                        if (history.isNotEmpty()) {
+                        val started = history.orEmpty()
+                        val saved = stash.orEmpty()
+                        if (started.isNotEmpty()) {
                             item(key = "library-continue") {
                                 ContinueRow(
-                                    history = history,
+                                    history = started,
                                     onOpen = { onLibraryClick(it.kind, it.id) },
-                                    onRemove = { library.removeFromContinueAsync(it.kind, it.id) }
+                                    onRemove = { library.removeFromContinueAsync(it.kind, it.id) },
+                                    onSeeAll = { seeAllLibrary = LibraryList.CONTINUE }
                                 )
                             }
                         }
-                        if (stash.isNotEmpty()) {
+                        if (saved.isNotEmpty()) {
                             item(key = "library-stash") {
-                                StashRow(stash = stash, onOpen = { onLibraryClick(it.kind, it.id) })
+                                StashRow(
+                                    stash = saved,
+                                    onOpen = { onLibraryClick(it.kind, it.id) },
+                                    onSeeAll = { seeAllLibrary = LibraryList.STASH }
+                                )
                             }
                         }
                     }
