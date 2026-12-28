@@ -175,10 +175,11 @@ internal fun BrowseGrid(browse: BrowseState, onLoadMore: () -> Unit, onOpen: (Se
         // to itself, so the grid opened scrolled down to it, mid-list (device report).
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                val error = browse.error
                 when {
                     browse.loading -> CircularProgressIndicator()
-                    browse.error != null -> {
-                        Text(browse.error, color = MaterialTheme.colorScheme.error)
+                    error != null -> {
+                        Text(error, color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = onLoadMore) { Text("Retry") }
                     }
                     browse.items.isEmpty() && browse.request != null -> {
