@@ -69,7 +69,7 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleRelease
+          ./gradlew :core:test testDebugUnitTest assembleRelease
 
       - name: Delete the key
         if: always()
