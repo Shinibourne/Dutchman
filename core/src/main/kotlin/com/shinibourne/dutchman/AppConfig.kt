@@ -1,5 +1,8 @@
 package com.shinibourne.dutchman
 
+import com.shinibourne.dutchman.data.device.DeviceCodecCaps
+import java.io.File
+
 /** What the shared code needs to know about the app it runs in. Set once, before anything else starts. */
 object AppConfig {
     @Volatile
@@ -20,6 +23,14 @@ object AppConfig {
     /** Protects the debrid key on disk. Without one, no key can be read. */
     @Volatile
     var keyCipher: KeyCipher? = null
+
+    /** For files that may be deleted at any time: what is being streamed goes here. */
+    @Volatile
+    lateinit var cacheDir: File
+
+    /** What the device can decode. Slow the first time, so call it off the main thread. */
+    @Volatile
+    var codecCaps: () -> DeviceCodecCaps = { DeviceCodecCaps.OPTIMISTIC }
 }
 
 /** Encrypts short secrets with a key kept by the system. */

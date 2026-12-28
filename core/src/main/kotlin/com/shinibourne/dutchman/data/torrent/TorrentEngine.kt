@@ -1,9 +1,7 @@
 package com.shinibourne.dutchman.data.torrent
 
-import android.content.Context
-import android.os.StatFs
-import android.util.Log
-import com.shinibourne.dutchman.BuildConfig
+import com.shinibourne.dutchman.AppConfig
+import com.shinibourne.dutchman.data.logs.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,7 +89,7 @@ object TorrentEngine {
     }
 
     /** Debug builds only: one line per request to the local HTTP server (`adb logcat -s TorrentHttp`). */
-    private val httpDebugLogger: (String) -> Unit = { line -> Log.d("TorrentHttp", line) }
+    private val httpDebugLogger: (String) -> Unit = { line -> AppLog.d("TorrentHttp", line) }
 
     private val _status = MutableStateFlow(StreamStatus())
     val status: StateFlow<StreamStatus> = _status.asStateFlow()
@@ -360,7 +358,6 @@ object TorrentEngine {
     }
 
     fun start(
-        context: Context,
         infoHash: String,
         fileIdx: Int?,
         trackers: List<String>,
@@ -369,10 +366,10 @@ object TorrentEngine {
         resumeDurationMs: Long? = null,
         target: EpisodeTarget? = null
     ) {
-        val cacheDir = context.applicationContext.cacheDir
+        val cacheDir = AppConfig.cacheDir
         val storageRoot = File(cacheDir, "torrents")
         val runId = RunStorage.newRunId()
-        val freeBytes = runCatching { StatFs(cacheDir.path).availableBytes }.getOrDefault(Long.MAX_VALUE)
+        val freeBytes = if (cacheDir.exists()) cacheDir.usableSpace else Long.MAX_VALUE
         val (previous, stale) = synchronized(lifecycleLock) {
             closeProbeSessionLocked() // never probe during playback
             val detached = detachCurrentLocked()
@@ -387,7 +384,7 @@ object TorrentEngine {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    Log.e(TAG, "Engine failure", e)
+                    AppLog.e(TAG, "Engine failure", e)
                     failRun(run, e.message ?: e.javaClass.simpleName)
                 } finally {
                     // Cancelled while execute() was still creating the session: nothing else would stop it.
@@ -400,7 +397,7 @@ object TorrentEngine {
         // Old run directories (and anything left by a killed process) go in the background too.
         scope.launch {
             val removed = RunStorage.deleteAll(stale)
-            if (removed > 0) Log.i(TAG, "Removed $removed stale cache entr${if (removed == 1) "y" else "ies"}")
+            if (removed > 0) AppLog.i(TAG, "Removed $removed stale cache entr${if (removed == 1) "y" else "ies"}")
         }
     }
 
@@ -410,13 +407,12 @@ object TorrentEngine {
      * runs. A failure goes to [onFailure] first. Neither runs if this run was stopped or replaced meanwhile.
      */
     fun startExternal(
-        context: Context,
         service: String,
         open: suspend (onFound: () -> Unit) -> ExternalStream?,
         onFailure: (Throwable) -> Unit,
         fallback: () -> Unit
     ) {
-        val storageRoot = File(context.applicationContext.cacheDir, "torrents")
+        val storageRoot = File(AppConfig.cacheDir, "torrents")
         val runId = RunStorage.newRunId()
         val previous = synchronized(lifecycleLock) {
             closeProbeSessionLocked()
@@ -454,7 +450,7 @@ object TorrentEngine {
     }
 
     private suspend fun serveExternal(run: Run, stream: ExternalStream, service: String) {
-        val server = TorrentHttpServer(stream, logger = if (BuildConfig.DEBUG) httpDebugLogger else null)
+        val server = TorrentHttpServer(stream, logger = if (AppConfig.debug) httpDebugLogger else null)
         synchronized(run) {
             if (run.released) {
                 stream.close()
@@ -534,7 +530,7 @@ object TorrentEngine {
         scope.launch {
             val t0 = System.nanoTime()
             release(run)
-            Log.i(TAG, "Run ${run.runId.take(8)} shut down in ${(System.nanoTime() - t0) / 1_000_000} ms")
+            AppLog.i(TAG, "Run ${run.runId.take(8)} shut down in ${(System.nanoTime() - t0) / 1_000_000} ms")
         }
     }
 
@@ -567,7 +563,7 @@ object TorrentEngine {
             if (current !== run) return
             _status.value = StreamStatus(state = StreamState.ERROR, error = message)
         }
-        Log.i(TAG, "State ERROR: $message")
+        AppLog.i(TAG, "State ERROR: $message")
         shutdownInBackground(run)
     }
 
@@ -587,7 +583,7 @@ object TorrentEngine {
             throw IOException(StorageGuard.ERROR_NOT_ENOUGH_STORAGE)
         }
         val magnet = MagnetUri.build(infoHash, trackers)
-        Log.i(TAG, "State FETCHING_METADATA")
+        AppLog.i(TAG, "State FETCHING_METADATA")
 
         // Fresh per-run directory: nothing to clear.
         run.saveDir.mkdirs()
@@ -648,7 +644,7 @@ object TorrentEngine {
         run.bytesPerSec = StreamPlan.bytesPerSec(entry.size, runtimeSeconds)
         run.windowPieces = StreamPlan.windowPieces(run.bytesPerSec, run.pieceLength)
 
-        Log.i(
+        AppLog.i(
             TAG,
             "Metadata received: file=\"${run.fileName}\" size=${entry.size} pieceLength=${run.pieceLength} " +
                 "pieces=${ti.numPieces()} files=${entries.size}"
@@ -660,7 +656,7 @@ object TorrentEngine {
         val filePrios = Array(entries.size) { if (it == idx) LOW_PRIORITY else Priority.IGNORE }
         h.prioritizeFiles(filePrios)
         val filesApplied = awaitFilePriorities(h, filePrios)
-        if (!filesApplied) Log.w(TAG, "File priorities not confirmed within ${FILE_PRIORITY_WAIT_MS} ms; continuing")
+        if (!filesApplied) AppLog.w(TAG, "File priorities not confirmed within ${FILE_PRIORITY_WAIT_MS} ms; continuing")
 
         // Start condition: ~10 s of video at the head plus the last ~2 MB (index/cues). The resume target is
         // requested too, but not waited for.
@@ -677,7 +673,7 @@ object TorrentEngine {
         if (resumeOffset != null) {
             // Keeps the first engine ticks from sliding the window back to the head.
             run.playhead = resumeOffset
-            Log.i(TAG, "Resume at ${run.startPositionMs} ms: estimated piece ${pieceOf(run, resumeOffset)}")
+            AppLog.i(TAG, "Resume at ${run.startPositionMs} ms: estimated piece ${pieceOf(run, resumeOffset)}")
         }
         run.startupSet = startupPieces.toHashSet()
         val filePieces = StreamPlan.pieceRange(run.fileStartInTorrent, run.pieceLength, 0, entry.size - 1)
@@ -696,7 +692,7 @@ object TorrentEngine {
             run.resumePieces = resumePieces
         }
         requestedAtStart.forEachIndexed { order, p -> h.setPieceDeadline(p, StreamPlan.startupDeadlineMs(order)) }
-        Log.i(
+        AppLog.i(
             TAG,
             "Priorities applied: filesConfirmed=$filesApplied file=$idx filePieces=${filePieces.first}..${filePieces.last} " +
                 "startupPieces=${startupPieces.size} window=${firstWindow.first}..${firstWindow.last} " +
@@ -713,7 +709,7 @@ object TorrentEngine {
                 override fun readInto(offset: Long, dest: ByteArray, len: Int, isCancelled: () -> Boolean): Int =
                     readIntoBuffer(run, offset, dest, len, isCancelled)
             },
-            logger = if (BuildConfig.DEBUG) httpDebugLogger else null
+            logger = if (AppConfig.debug) httpDebugLogger else null
         )
         server.castEnabled = castMode
         synchronized(run) {
@@ -779,7 +775,7 @@ object TorrentEngine {
                     // Self-healing: re-assert TOP + deadline on any missing startup piece that lost its priority.
                     if (finished) resumeAfterFinished(run, h, st, "startup pieces")
                     val fixed = reassertStartup(h, startupPieces)
-                    if (fixed > 0) Log.i(TAG, "Re-asserted TOP on $fixed startup piece(s)")
+                    if (fixed > 0) AppLog.i(TAG, "Re-asserted TOP on $fixed startup piece(s)")
                     updateStallFocus(run, h)
                     publishState(
                         run,
@@ -801,7 +797,7 @@ object TorrentEngine {
                     STALL_AFTER_MS
                 )
                 val stalled = run.stalledWaitId != null
-                if (BuildConfig.DEBUG) logStalledWaits(run, h, stalled)
+                if (AppConfig.debug) logStalledWaits(run, h, stalled)
                 val state = if (stalled) StreamState.STALLED else StreamState.READY
                 val windowPct = windowFill(run, h)
                 val seekPending = synchronized(run.planLock) { run.seekPiece >= 0 }
@@ -819,7 +815,7 @@ object TorrentEngine {
             evictSlowPeers(run)
             expireBans(run)
             requestBlockData(run, h, st, startupPieces, ready)
-            if (BuildConfig.DEBUG) logPendingPieces(run, h, startupPieces, ready)
+            if (AppConfig.debug) logPendingPieces(run, h, startupPieces, ready)
             checkHealOutcome(run, st)
             delay(500)
         }
@@ -862,7 +858,7 @@ object TorrentEngine {
 
     /** Tracker + DHT re-announce; never throws. */
     private fun forceAnnounce(handle: TorrentHandle, why: String, peers: Int) {
-        Log.i(TAG, "Force re-announce ($why) peers=$peers")
+        AppLog.i(TAG, "Force re-announce ($why) peers=$peers")
         runCatching { handle.forceReannounce() }
         runCatching { handle.forceDHTAnnounce() }
     }
@@ -987,7 +983,7 @@ object TorrentEngine {
                         run.topped.add(p)
                     }
                 }
-                if (raised > 0) Log.i(TAG, "Re-asserted TOP on $raised window piece(s)")
+                if (raised > 0) AppLog.i(TAG, "Re-asserted TOP on $raised window piece(s)")
                 true
             }
             if (!committed) return
@@ -1041,7 +1037,7 @@ object TorrentEngine {
     private fun noteLowered(run: Run, piece: Int, caller: String) {
         run.topped.remove(piece)
         if (run.window?.contains(piece) == true && run.loweredBy.add(caller)) {
-            Log.i(TAG, "Window piece $piece lowered by $caller")
+            AppLog.i(TAG, "Window piece $piece lowered by $caller")
         }
     }
 
@@ -1057,7 +1053,7 @@ object TorrentEngine {
             if (run.seekPiece != target) return@synchronized false
             run.seekPiece = -1
             run.planEpoch++
-            Log.i(TAG, "Seek target ready in ${(System.nanoTime() - run.seekStartedNanos) / 1_000_000} ms")
+            AppLog.i(TAG, "Seek target ready in ${(System.nanoTime() - run.seekStartedNanos) / 1_000_000} ms")
             true
         }
         if (done && release) scheduleAhead(run, handle, run.lastMode)
@@ -1100,7 +1096,7 @@ object TorrentEngine {
             run.prefetch = IntRange.EMPTY
             run.seekPiece = first
             run.seekStartedNanos = System.nanoTime()
-            Log.i(
+            AppLog.i(
                 TAG,
                 "Seek to piece $first (window=${plan.window.first}..${plan.window.last} ignored=${plan.ignore.size} " +
                     "raised=${plan.top.size} deferred=${plan.deferred.size} peers=${run.peers})"
@@ -1163,7 +1159,7 @@ object TorrentEngine {
             true
         }
         if (!started) return
-        Log.i(TAG, "Stall focus on piece $target")
+        AppLog.i(TAG, "Stall focus on piece $target")
         // The calls, without planLock, stopping if a seek re-plans meanwhile.
         val ignore = plan.ignore.map { PieceOp(it, Priority.IGNORE) }
         if (!applyOps(run, handle, epoch, ignore)) return
@@ -1214,7 +1210,7 @@ object TorrentEngine {
         run.stallPiece = -1
         run.planEpoch++
         run.restorePrefetch = true
-        Log.i(TAG, "Stall focus cleared after ${(System.nanoTime() - run.stallStartedNanos) / 1_000_000} ms")
+        AppLog.i(TAG, "Stall focus cleared after ${(System.nanoTime() - run.stallStartedNanos) / 1_000_000} ms")
         return true
     }
 
@@ -1261,7 +1257,7 @@ object TorrentEngine {
         }
 
         val diag = LinkedHashSet<Int>()
-        if (BuildConfig.DEBUG && nowMs - run.lastBlockDiagMs >= StreamPlan.DIAG_INTERVAL_MS) {
+        if (AppConfig.debug && nowMs - run.lastBlockDiagMs >= StreamPlan.DIAG_INTERVAL_MS) {
             for (w in run.waits.values) if (w.ageMs() > StreamPlan.BLOCK_DIAG_AFTER_MS) diag.add(w.piece)
             if (!ready && (System.nanoTime() - run.bufferingSinceNanos) / 1_000_000 > StreamPlan.BLOCK_DIAG_AFTER_MS) {
                 diag.addAll(startupPieces.filter { !handle.havePiece(it) }.take(StreamPlan.DIAG_MAX_PIECES))
@@ -1274,7 +1270,7 @@ object TorrentEngine {
             val missing = startupPieces.filter { !handle.havePiece(it) }
             if (missing.isNotEmpty()) {
                 run.lastTailLogMs = nowMs
-                Log.i(TAG, "Startup tail: missing pieces ${missing.joinToString()}")
+                AppLog.i(TAG, "Startup tail: missing pieces ${missing.joinToString()}")
                 diag.addAll(missing)
             }
         }
@@ -1283,7 +1279,7 @@ object TorrentEngine {
         }
         if (overdue.isEmpty() && diag.isEmpty() && rescue.isEmpty()) return
         if (overdue.isNotEmpty()) run.lastEvictCheckMs = nowMs
-        if (diag.isNotEmpty() && BuildConfig.DEBUG) run.lastBlockDiagMs = nowMs
+        if (diag.isNotEmpty() && AppConfig.debug) run.lastBlockDiagMs = nowMs
         runCatching {
             val rates = handle.peerInfo().associate { StreamPlan.peerKey(it.ip()) to it.downSpeed().toLong() }
             // Peers that have each urgent piece: the wait-based rescue only evicts when somebody else can take over.
@@ -1350,7 +1346,7 @@ object TorrentEngine {
         val finished = own.count { it.state() == BlockInfo.BlockState.FINISHED }
         val peers = requested.map { StreamPlan.peerKey(it.peer().toString()) }.distinct()
             .map { it to rates[it]?.toInt() }
-        Log.d(
+        AppLog.d(
             TAG,
             StreamPlan.blockDiagLine(
                 piece, total - requested.size - writing - finished, requested.size, writing, finished, peers
@@ -1380,7 +1376,7 @@ object TorrentEngine {
             if (runCatching { Address.parseIp(ip) }.isFailure) continue
             run.bannedUntil[ip] = nowMs + StreamPlan.EVICT_BAN_MS
             run.evictionTimes.addLast(nowMs)
-            Log.i(
+            AppLog.i(
                 TAG,
                 "Evicted peer ${e.peer} (rate ${e.rateBps / 1024} KB/s, held ${e.blocks} blocks of piece ${e.piece}" +
                     (if (e.waited) ", unchanged for ${StreamPlan.RESCUE_WAIT_MS} ms" else "") + ")"
@@ -1395,7 +1391,7 @@ object TorrentEngine {
         if (expired.isEmpty()) return
         for (ip in expired) {
             run.bannedUntil.remove(ip)
-            if (BuildConfig.DEBUG) Log.d(TAG, "Unbanned $ip")
+            if (AppConfig.debug) AppLog.d(TAG, "Unbanned $ip")
         }
         applyIpFilter(run)
     }
@@ -1413,7 +1409,7 @@ object TorrentEngine {
             synchronized(run) {
                 if (!run.released) run.manager?.swig()?.set_ip_filter(filter)
             }
-        }.onFailure { Log.w(TAG, "Could not update the IP filter", it) }
+        }.onFailure { AppLog.w(TAG, "Could not update the IP filter", it) }
     }
 
     /** FINISHED safety net: resume, log at WARN with the peer counts before; [checkHealOutcome] logs the counts after. */
@@ -1422,7 +1418,7 @@ object TorrentEngine {
             run.healAtMs = System.nanoTime() / 1_000_000
             run.healPeersBefore = st.numPeers()
             run.healSeedsBefore = st.numSeeds()
-            Log.w(
+            AppLog.w(
                 TAG,
                 "Torrent reports ${st.state()} with $missing missing; resuming " +
                     "(peers=${run.healPeersBefore} seeds=${run.healSeedsBefore})"
@@ -1434,7 +1430,7 @@ object TorrentEngine {
     private fun checkHealOutcome(run: Run, st: TorrentStatus) {
         if (run.healAtMs == 0L) return
         if (System.nanoTime() / 1_000_000 - run.healAtMs < HEAL_CHECK_AFTER_MS) return
-        Log.w(
+        AppLog.w(
             TAG,
             "Self-heal result ${HEAL_CHECK_AFTER_MS / 1000} s after resume: peers ${run.healPeersBefore} -> ${st.numPeers()}, " +
                 "seeds ${run.healSeedsBefore} -> ${st.numSeeds()}"
@@ -1478,7 +1474,7 @@ object TorrentEngine {
                 handle.piecePriority(p, Priority.TOP_PRIORITY)
                 handle.setPieceDeadline(p, 0)
                 seen.kickedAtMs = nowMs
-                Log.i(TAG, "Kicked piece $p (finished=$finished/$total, stuck $stuckMs)")
+                AppLog.i(TAG, "Kicked piece $p (finished=$finished/$total, stuck $stuckMs)")
             }
         }
     }
@@ -1511,7 +1507,7 @@ object TorrentEngine {
             val total = q?.blocksInPiece()
                 ?: run.info?.let { (it.pieceSize(p) + BLOCK_SIZE - 1) / BLOCK_SIZE } ?: 0
             val peers = availability?.getOrNull(p) ?: -1
-            Log.d(
+            AppLog.d(
                 TAG,
                 StreamPlan.pendingPieceLine(kind, p, q?.finished() ?: 0, q?.requested() ?: 0, total, peers)
             )
@@ -1561,7 +1557,7 @@ object TorrentEngine {
         val wanted = target?.let { "S${it.season ?: "?"}E${it.episode}" } ?: "none"
         val videos = entries.count { !FileSelector.isPadFile(it.path) && FileSelector.isVideo(it.path) }
         val name = selection.index?.let { entries[it].path.substringAfterLast('/') } ?: "none"
-        Log.i(
+        AppLog.i(
             "FileSelect",
             "requested fileIdx=${fileIdx ?: "null"} target=$wanted videos=$videos " +
                 "chosen=${selection.index ?: "null"} name=$name via=${selection.via.label}"
@@ -1571,7 +1567,7 @@ object TorrentEngine {
     private fun logTransition(run: Run, state: StreamState) {
         if (run.loggedState == state) return
         run.loggedState = state
-        Log.i(TAG, "State $state")
+        AppLog.i(TAG, "State $state")
     }
 
     /** One line every 5 s: connected peers (seeds among them) and peers known but not connected. */
@@ -1581,7 +1577,7 @@ object TorrentEngine {
         run.lastStatsLogMs = nowMs
         val peers = st.numPeers()
         val known = runCatching { st.swig().getList_peers() }.getOrDefault(peers)
-        Log.i(
+        AppLog.i(
             TAG,
             "$state peers=$peers seeds=${st.numSeeds()} known-not-connected=${(known - peers).coerceAtLeast(0)} " +
                 "rate=${speedBps / 1024} KB/s startup=$startupPct% window=$windowPct% ${FdStats.summary()}"
@@ -1602,7 +1598,7 @@ object TorrentEngine {
         run.lastStallLogMs = nowMs
         for (w in run.waits.values) {
             val p = w.piece
-            Log.d(TAG, "Stalled wait id=${w.id} offset=${w.offset} piece=$p priority=${handle.piecePriority(p)} age=${w.ageMs()} ms")
+            AppLog.d(TAG, "Stalled wait id=${w.id} offset=${w.offset} piece=$p priority=${handle.piecePriority(p)} age=${w.ageMs()} ms")
         }
     }
 
@@ -1695,7 +1691,7 @@ object TorrentEngine {
     }
 
     private fun abandon(wait: ActiveWait, reason: String, message: String): Nothing {
-        Log.i(TAG, "Abandoned read id=${wait.id} piece=${wait.piece} reason=$reason")
+        AppLog.i(TAG, "Abandoned read id=${wait.id} piece=${wait.piece} reason=$reason")
         throw IOException(message)
     }
 

@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.presentation.state
 
+import com.shinibourne.dutchman.data.logs.AppLog
 import com.shinibourne.dutchman.data.torrent.ProbeEngine
 import com.shinibourne.dutchman.data.torrent.ProbeResult
 import com.shinibourne.dutchman.data.torrent.SourceProbe
@@ -32,7 +33,7 @@ class SourceProbeCoordinator(
     private val scope: CoroutineScope,
     private val engine: () -> ProbeEngine = { TorrentEngine.probeEngine },
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val log: (String) -> Unit = { line -> runCatching { android.util.Log.i(SourceProbe.TAG, line) } }
+    private val log: (String) -> Unit = { line -> AppLog.i(SourceProbe.TAG, line) }
 ) {
     private val _state = MutableStateFlow(ProbeState())
     val state: StateFlow<ProbeState> = _state.asStateFlow()

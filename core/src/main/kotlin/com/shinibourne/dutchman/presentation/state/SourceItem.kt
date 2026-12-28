@@ -1,11 +1,12 @@
 package com.shinibourne.dutchman.presentation.state
 
+import com.shinibourne.dutchman.AppConfig
+import com.shinibourne.dutchman.data.logs.AppLog
 import com.shinibourne.dutchman.data.addon.TorrentOption
 import com.shinibourne.dutchman.data.addon.TorrentParser
 import com.shinibourne.dutchman.data.addon.VideoCodec
 import com.shinibourne.dutchman.data.anime.AnimeOptions
 import com.shinibourne.dutchman.data.device.DeviceCodecCaps
-import com.shinibourne.dutchman.data.device.DeviceCodecSupport
 import com.shinibourne.dutchman.data.settings.LiveSettings
 import com.shinibourne.dutchman.data.settings.QualityPreference
 import com.shinibourne.dutchman.data.torrent.ProbeResult
@@ -61,10 +62,7 @@ object SourceItems {
     /** The "TvSources" summary, in the order the user sees. Never logs URLs, hashes or trackers. */
     private fun logSummary(ranked: List<TorrentOption>) {
         val top = ranked.take(3).joinToString { "${it.quality}/${it.seeders}/${it.isPack}" }
-        // android.util.Log is not available in local unit tests.
-        runCatching {
-            android.util.Log.i("TvSources", "total=${ranked.size} packs=${ranked.count { it.isPack }} top3=[$top]")
-        }
+        AppLog.i("TvSources", "total=${ranked.size} packs=${ranked.count { it.isPack }} top3=[$top]")
     }
 
     /**
@@ -172,7 +170,7 @@ object SourceItems {
         addAll(option.extraChips)
     }
 
-    internal fun formatSize(bytes: Long?): String = when {
+    fun formatSize(bytes: Long?): String = when {
         bytes == null -> "?"
         bytes >= 1_073_741_824L -> "%.1f GB".format(bytes / 1_073_741_824.0)
         else -> "%d MB".format(bytes / 1_048_576L)
@@ -180,11 +178,11 @@ object SourceItems {
 }
 
 /**
- * Ranking, codec-support probing ([DeviceCodecSupport] touches `MediaCodecList` the first time) and row mapping,
+ * Ranking, codec-support probing ([AppConfig.codecCaps], slow the first time) and row mapping,
  * on [dispatcher] so none of it runs on the main thread.
  */
 class SourceRanker(
-    private val caps: () -> DeviceCodecCaps = { DeviceCodecSupport.caps },
+    private val caps: () -> DeviceCodecCaps = { AppConfig.codecCaps() },
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val preference: () -> QualityPreference = { LiveSettings.preferredQuality }
 ) {

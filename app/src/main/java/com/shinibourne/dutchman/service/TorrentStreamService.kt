@@ -115,8 +115,6 @@ class TorrentStreamService : Service() {
                 startIntent.getBooleanExtra(EXTRA_TARGET_TV, false)
             )
         }
-        val appContext = applicationContext
-
         val option = TorrentOption(
             infoHash = infoHash,
             fileIdx = fileIdx,
@@ -131,7 +129,7 @@ class TorrentStreamService : Service() {
         )
         val startTorrent = {
             TorrentEngine.start(
-                appContext, infoHash, fileIdx, trackers, runtimeSeconds, startPositionMs, resumeDurationMs, target
+                infoHash, fileIdx, trackers, runtimeSeconds, startPositionMs, resumeDurationMs, target
             )
         }
         startJob?.cancel()
@@ -142,7 +140,6 @@ class TorrentStreamService : Service() {
                 startTorrent()
             } else {
                 TorrentEngine.startExternal(
-                    appContext,
                     provider.name,
                     open = { onCached -> DebridSession.open(provider, option, onCached) },
                     onFailure = { DebridSession.failed(provider.name, infoHash, it) },

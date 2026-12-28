@@ -1,6 +1,7 @@
 package com.shinibourne.dutchman.data.sys
 
 import java.io.File
+import java.nio.file.Files
 
 /**
  * Open file descriptors of this process. LibVLC uses select(), which aborts the whole app when it meets a descriptor
@@ -20,7 +21,8 @@ object FdStats {
         var pipes = 0
         var other = 0
         for (fd in entries) {
-            val target = runCatching { android.system.Os.readlink(fd.path) }.getOrDefault("")
+            // Before Android 8 there is no java.nio.file: everything counts as "other" there.
+            val target = runCatching { Files.readSymbolicLink(fd.toPath()).toString() }.getOrDefault("")
             when {
                 target.startsWith("socket:") -> sockets++
                 target.startsWith("pipe:") -> pipes++
