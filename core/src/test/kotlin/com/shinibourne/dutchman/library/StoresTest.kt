@@ -1,6 +1,7 @@
 package com.shinibourne.dutchman.library
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.shinibourne.dutchman.data.WatchedStore
 import com.shinibourne.dutchman.data.library.LibraryKind
 import com.shinibourne.dutchman.data.library.LibraryStore
 import com.shinibourne.dutchman.data.library.StashEntry
@@ -25,7 +26,7 @@ class StoresTest {
     val folder = TemporaryFolder()
 
     private fun open(name: String) =
-        PreferenceDataStoreFactory.create { File(folder.root, "$name.preferences_pb") }
+        WatchedStore(PreferenceDataStoreFactory.create { File(folder.root, "$name.preferences_pb") })
 
     @Test
     fun resumePositionsAreWrittenAndCleared() = runBlocking {
@@ -54,9 +55,9 @@ class StoresTest {
         assertEquals(PlayerMode.VLC_ONLY, store.playerMode.first())
     }
 
-    /** A new install reads each list while something is already being saved to it. */
+    /** A screen opens while something is being saved: it must not be left with the old list. See [WatchedStore]. */
     @Test
-    fun theFirstWriteSurvivesAReadAtTheSameTime() = runBlocking {
+    fun aWriteDuringTheFirstReadIsSeen() = runBlocking {
         val errors = ConcurrentLinkedQueue<Throwable>()
         val before = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { _, e -> errors += e }

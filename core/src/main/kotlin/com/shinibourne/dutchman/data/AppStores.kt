@@ -12,8 +12,10 @@ object AppStores {
     /** Opens the file for a name. Set once, before anything else starts, and called once per name. */
     lateinit var open: (name: String) -> DataStore<Preferences>
 
-    val settings: SettingsStore by lazy { SettingsStore(open("settings")) }
-    val resume: ResumeStore by lazy { ResumeStore(open("playback_resume")) }
-    val library: LibraryStore by lazy { LibraryStore(open("library"), resume) }
-    val recentSearches: RecentSearchStore by lazy { RecentSearchStore(open("recent_searches")) }
+    val settings: SettingsStore by lazy { SettingsStore(file("settings")) }
+    val resume: ResumeStore by lazy { ResumeStore(file("playback_resume")) }
+    val library: LibraryStore by lazy { LibraryStore(file("library"), resume) }
+    val recentSearches: RecentSearchStore by lazy { RecentSearchStore(file("recent_searches")) }
+
+    private fun file(name: String) = WatchedStore(open(name))
 }

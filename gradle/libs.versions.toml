@@ -13,7 +13,7 @@ okhttp = "4.12.0"
 coil = "2.6.0"
 media3 = "1.11.1"
 androidxMedia = "1.7.0"
-# 1.1.3 fixed a race that lost the very first write to a new file; StoresTest covers it.
+# 1.1.3 fixed a crash on the first start, 1.1.5 files read as corrupt. See WatchedStore for what is still open.
 datastore = "1.1.7"
 coreSplashscreen = "1.0.1"
 junit = "4.13.2"
