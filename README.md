@@ -7,7 +7,7 @@
   <a href="https://ko-fi.com/alfredojohnsonog">Support on Ko-fi</a>
 </p>
 
-Dutchman is a free, open-source Android app for browsing movies, TV shows and anime and streaming them from torrents, on your phone or on your TV.
+Dutchman is a free, open-source Android app for browsing movies, TV shows and anime and streaming them from torrents, on your phone, tablet or TV.
 
 <p align="center"><img src="docs/images/screens.webp" width="640" alt="A movie page, the remote shown while casting to a TV, and the video player"></p>
 
@@ -29,8 +29,8 @@ No ads and no sign-up.
 
 Needs Android 7.0 or newer.
 
-1. Open the [latest release](https://github.com/Shinibourne/Dutchman/releases/latest) on your phone.
-2. Download the file that ends in **`arm64-v8a.apk`**. It fits almost every phone. If it won't install, use `universal`.
+1. Open the [latest release](https://github.com/Shinibourne/Dutchman/releases/latest) on your phone or tablet.
+2. Download the file that ends in **`arm64-v8a.apk`**. It fits almost every phone and tablet. If it won't install, use `universal`.
 3. Open it, and allow your browser to install apps if Android asks.
 
 The app checks for new versions once a day and tells you when there is one. You can turn that off in Settings.
