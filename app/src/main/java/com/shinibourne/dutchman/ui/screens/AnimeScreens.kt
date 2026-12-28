@@ -1,5 +1,8 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.isLowScreen
+import com.shinibourne.dutchman.ui.isBigScreen
+import com.shinibourne.dutchman.ui.isTwoPane
 import com.shinibourne.dutchman.presentation.state.EpisodeList
 import com.shinibourne.dutchman.ui.image.PictureOrWheel
 import com.shinibourne.dutchman.ui.theme.Background
@@ -170,6 +173,8 @@ fun AnimeDetailScreen(
     sourcesRequest: SourcesRequest? = null,
     onSourcesRequestHandled: () -> Unit = {}
 ) {
+    val twoPane = isTwoPane()
+    val columns = if (isBigScreen() || isLowScreen()) EpisodeList.GRID_COLUMNS_WIDE else EpisodeList.GRID_COLUMNS
     val listState = rememberLazyListState()
     val detail by viewModel.detail.collectAsState()
     val streams by viewModel.streams.collectAsState()
@@ -253,72 +258,76 @@ fun AnimeDetailScreen(
                 val ranges = AnimeDetails.ranges(count)
                 val shownPage = page.coerceIn(0, (ranges.size - 1).coerceAtLeast(0))
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    item(key = "details") {
-                        DetailsHeader(
-                            title = anime.title,
-                            originalTitle = anime.nativeTitle?.takeIf { it != anime.title },
-                            backdropUrl = anime.banner ?: anime.coverXl ?: anime.cover,
-                            rating = anime.score?.let { it / 10.0 },
-                            meta = AnimeDetails.meta(anime),
-                            overview = anime.description,
-                            playLabel = action.label,
-                            playEnabled = action !is AnimeAction.NotAired,
-                            note = nextAiring(anime),
-                            onPlay = { play() },
-                            stashed = LibraryLogic.isStashed(stash, LibraryKind.ANIME, anime.id),
-                            onToggleStash = {
-                                library.toggleStashAsync(
-                                    StashEntry(LibraryKind.ANIME, anime.id, anime.title, anime.cover, System.currentTimeMillis())
-                                )
-                            }
-                        )
-                    }
-                    // Tabs only when there is an episode list to put on one of them.
-                    val showTabs = !anime.isMovie && count > 0
-                    val showEpisodes = !showTabs || tab == DetailTab.EPISODES
-                    if (showTabs) item(key = "tabs") { DetailTabs(tab) { tab = it } }
-                    if (!anime.isMovie && count == 0) {
-                        item(key = "no-episodes") {
-                            Text(
-                                if (anime.status == "NOT_YET_RELEASED") SourceEmptyState.NOT_RELEASED.message
-                                else "No episodes yet.",
-                                color = Muted,
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+                val header: @Composable () -> Unit = {
+                    DetailsHeader(
+                        title = anime.title,
+                        originalTitle = anime.nativeTitle?.takeIf { it != anime.title },
+                        backdropUrl = anime.banner ?: anime.coverXl ?: anime.cover,
+                        rating = anime.score?.let { it / 10.0 },
+                        meta = AnimeDetails.meta(anime),
+                        overview = anime.description,
+                        playLabel = action.label,
+                        playEnabled = action !is AnimeAction.NotAired,
+                        note = nextAiring(anime),
+                        onPlay = { play() },
+                        stashed = LibraryLogic.isStashed(stash, LibraryKind.ANIME, anime.id),
+                        onToggleStash = {
+                            library.toggleStashAsync(
+                                StashEntry(LibraryKind.ANIME, anime.id, anime.title, anime.cover, System.currentTimeMillis())
                             )
                         }
-                    }
-                    if (showEpisodes && ranges.size > 1) {
-                        item(key = "ranges") {
-                            EpisodeRangeRow(ranges, shownPage, onPick = { page = it }) { episode ->
-                                page = AnimeDetails.pageOf(episode, count)
-                                openSources(episode)
+                    )
+                }
+
+                DetailsPanes(twoPane, header) { pane ->
+                    LazyColumn(
+                        state = listState,
+                        modifier = pane,
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        if (!twoPane) item(key = "details") { header() }
+                        // Tabs only when there is an episode list to put on one of them.
+                        val showTabs = !anime.isMovie && count > 0
+                        val showEpisodes = !showTabs || tab == DetailTab.EPISODES
+                        if (showTabs) item(key = "tabs") { DetailTabs(tab) { tab = it } }
+                        if (!anime.isMovie && count == 0) {
+                            item(key = "no-episodes") {
+                                Text(
+                                    if (anime.status == "NOT_YET_RELEASED") SourceEmptyState.NOT_RELEASED.message
+                                    else "No episodes yet.",
+                                    color = Muted,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+                                )
                             }
                         }
-                    }
-                    val episodes = if (showEpisodes) ranges.getOrNull(shownPage)?.toList().orEmpty() else emptyList()
-                    val grid = EpisodeList.asGrid(episodes, streaming.keys)
-                    if (grid) {
-                        items(episodes.chunked(EpisodeList.GRID_COLUMNS), key = { "episodes-${it.first()}" }) { row ->
-                            EpisodeGridRow(row, current, watched, resumes) { openSources(it) }
+                        if (showEpisodes && ranges.size > 1) {
+                            item(key = "ranges") {
+                                EpisodeRangeRow(ranges, shownPage, onPick = { page = it }) { episode ->
+                                    page = AnimeDetails.pageOf(episode, count)
+                                    openSources(episode)
+                                }
+                            }
                         }
-                    }
-                    if (!grid) items(episodes, key = { "episode-$it" }) { episode ->
-                        AnimeEpisodeRow(
-                            episode = episode,
-                            info = streaming[episode],
-                            resume = resumes[episode],
-                            watched = episode == watched,
-                            current = episode == current,
-                            onClick = { openSources(episode) }
-                        )
-                    }
-                    if (!showTabs || tab == DetailTab.MORE) {
-                        item(key = "extras") { AnimeExtrasBlock(related, similar, onAnimeClick) }
+                        val episodes = if (showEpisodes) ranges.getOrNull(shownPage)?.toList().orEmpty() else emptyList()
+                        val grid = EpisodeList.asGrid(episodes, streaming.keys)
+                        if (grid) {
+                            items(episodes.chunked(columns), key = { "episodes-${it.first()}" }) { row ->
+                                EpisodeGridRow(row, columns, current, watched, resumes) { openSources(it) }
+                            }
+                        }
+                        if (!grid) items(episodes, key = { "episode-$it" }) { episode ->
+                            AnimeEpisodeRow(
+                                episode = episode,
+                                info = streaming[episode],
+                                resume = resumes[episode],
+                                watched = episode == watched,
+                                current = episode == current,
+                                onClick = { openSources(episode) }
+                            )
+                        }
+                        if (!showTabs || tab == DetailTab.MORE) {
+                            item(key = "extras") { AnimeExtrasBlock(related, similar, onAnimeClick) }
+                        }
                     }
                 }
 
@@ -337,7 +346,7 @@ fun AnimeDetailScreen(
         }
         DetailsTopBar(
             title = (detail as? UiState.Success)?.data?.title,
-            scrolled = titleScrolledAway(listState),
+            scrolled = !twoPane && titleScrolledAway(listState),
             onBackClick = onBackClick
         )
     }

@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.isTwoPane
 import com.shinibourne.dutchman.ui.theme.Background
 import androidx.compose.foundation.background
 import com.shinibourne.dutchman.ui.image.ImageUrls
@@ -60,6 +61,7 @@ fun MovieDetailScreen(
     sourcesRequest: SourcesRequest? = null,
     onSourcesRequestHandled: () -> Unit = {}
 ) {
+    val twoPane = isTwoPane()
     val pageScroll = rememberScrollState()
     val detailState by viewModel.detailState.collectAsState()
     val streamState by viewModel.streamState.collectAsState()
@@ -116,12 +118,7 @@ fun MovieDetailScreen(
                         play()
                     }
                 }
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(pageScroll)
-                        .padding(bottom = 24.dp)
-                ) {
+                val header: @Composable () -> Unit = {
                     DetailsHeader(
                         title = movie.title,
                         originalTitle = movie.originalTitle
@@ -148,7 +145,12 @@ fun MovieDetailScreen(
                             )
                         }
                     )
-                    MovieExtrasBlock(viewModel.extras, onMovieClick)
+                }
+                DetailsPanes(twoPane, header) { pane ->
+                    Column(modifier = pane.verticalScroll(pageScroll).padding(bottom = 24.dp)) {
+                        if (!twoPane) header()
+                        MovieExtrasBlock(viewModel.extras, onMovieClick)
+                    }
                 }
                 if (showSources && !closeSources) {
                     SourcesSheet(
@@ -168,7 +170,7 @@ fun MovieDetailScreen(
         }
         DetailsTopBar(
             title = (detailState as? UiState.Success)?.data?.title,
-            scrolled = titleScrolledAway(pageScroll),
+            scrolled = !twoPane && titleScrolledAway(pageScroll),
             onBackClick = onBackClick
         )
     }

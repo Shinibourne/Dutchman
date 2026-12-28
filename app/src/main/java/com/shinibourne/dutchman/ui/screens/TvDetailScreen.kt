@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.isTwoPane
 import java.util.Locale
 import java.text.SimpleDateFormat
 import java.text.DateFormat
@@ -89,6 +90,7 @@ fun TvDetailScreen(
     sourcesRequest: SourcesRequest? = null,
     onSourcesRequestHandled: () -> Unit = {}
 ) {
+    val twoPane = isTwoPane()
     val listState = rememberLazyListState()
     val detailState by viewModel.detailState.collectAsState()
     val selectedSeason by viewModel.selectedSeason.collectAsState()
@@ -204,90 +206,94 @@ fun TvDetailScreen(
                 val newestSeason = !tvShow.seasons.isNullOrEmpty() && seasons.size > 1 && selectedSeason == seasons.last()
                 val today = remember { SourceEmptyState.today() }
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    item(key = "details") {
-                        DetailsHeader(
-                            title = tvShow.name,
-                            originalTitle = tvShow.originalName
-                                ?.takeIf { it != tvShow.name && AsianOrigin.isAsian(tvShow.originCountry) },
-                            backdropUrl = ImageUrls.tmdbBackdrop(tvShow.backdropPath, LocalConfiguration.current.screenWidthDp),
-                            rating = tvShow.voteAverage,
-                            meta = tvMeta(tvShow),
-                            overview = tvShow.overview,
-                            playLabel = (if (resuming) "Resume " else "Play ") +
-                                "S${next.first} · E${next.second}",
-                            onPlay = { play() },
-                            stashed = LibraryLogic.isStashed(stash, LibraryKind.TV, viewModel.tvId),
-                            onToggleStash = {
-                                library.toggleStashAsync(
-                                    StashEntry(
-                                        LibraryKind.TV, viewModel.tvId, tvShow.name,
-                                        tvShow.posterPath?.let { "$TMDB_IMAGE_BASE_URL$it" }, System.currentTimeMillis()
+                val header: @Composable () -> Unit = {
+                    DetailsHeader(
+                        title = tvShow.name,
+                        originalTitle = tvShow.originalName
+                            ?.takeIf { it != tvShow.name && AsianOrigin.isAsian(tvShow.originCountry) },
+                        backdropUrl = ImageUrls.tmdbBackdrop(tvShow.backdropPath, LocalConfiguration.current.screenWidthDp),
+                        rating = tvShow.voteAverage,
+                        meta = tvMeta(tvShow),
+                        overview = tvShow.overview,
+                        playLabel = (if (resuming) "Resume " else "Play ") +
+                            "S${next.first} · E${next.second}",
+                        onPlay = { play() },
+                        stashed = LibraryLogic.isStashed(stash, LibraryKind.TV, viewModel.tvId),
+                        onToggleStash = {
+                            library.toggleStashAsync(
+                                StashEntry(
+                                    LibraryKind.TV, viewModel.tvId, tvShow.name,
+                                    tvShow.posterPath?.let { "$TMDB_IMAGE_BASE_URL$it" }, System.currentTimeMillis()
+                                )
+                            )
+                        }
+                    )
+                }
+
+                DetailsPanes(twoPane, header) { pane ->
+                    LazyColumn(
+                        state = listState,
+                        modifier = pane,
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        if (!twoPane) item(key = "details") { header() }
+                        item(key = "tabs") { DetailTabs(tab) { tab = it } }
+                        if (tab == DetailTab.MORE) {
+                            item(key = "extras") { TvExtrasBlock(viewModel.extras, onTvClick) }
+                        }
+                        if (tab == DetailTab.EPISODES) item(key = "seasons") {
+                            LazyRow(
+                                state = seasonRow,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(seasons, key = { it }) { season ->
+                                    val selected = season == selectedSeason
+                                    PillChip(
+                                        label = "Season $season",
+                                        onClick = { viewModel.setSeason(season) },
+                                        background = if (selected) Gold else Color.Transparent,
+                                        content = if (selected) OnGold else Color(0xFFC9C1B0),
+                                        border = if (selected) Gold else Outline,
+                                        height = 36
                                     )
-                                )
-                            }
-                        )
-                    }
-                    item(key = "tabs") { DetailTabs(tab) { tab = it } }
-                    if (tab == DetailTab.MORE) {
-                        item(key = "extras") { TvExtrasBlock(viewModel.extras, onTvClick) }
-                    }
-                    if (tab == DetailTab.EPISODES) item(key = "seasons") {
-                        LazyRow(
-                            state = seasonRow,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-                            contentPadding = PaddingValues(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(seasons, key = { it }) { season ->
-                                val selected = season == selectedSeason
-                                PillChip(
-                                    label = "Season $season",
-                                    onClick = { viewModel.setSeason(season) },
-                                    background = if (selected) Gold else Color.Transparent,
-                                    content = if (selected) OnGold else Color(0xFFC9C1B0),
-                                    border = if (selected) Gold else Outline,
-                                    height = 36
-                                )
+                                }
                             }
                         }
-                    }
-                    if (tab == DetailTab.EPISODES && (loaded == null || loaded is UiState.Loading)) {
-                        item(key = "episodes-loading") {
-                            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator()
+                        if (tab == DetailTab.EPISODES && (loaded == null || loaded is UiState.Loading)) {
+                            item(key = "episodes-loading") {
+                                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
                             }
                         }
-                    }
-                    if (tab == DetailTab.EPISODES && loaded is UiState.Error) {
-                        item(key = "episodes-error") {
-                            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(loaded.message, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { viewModel.loadEpisodes(selectedSeason) }) { Text("Retry") }
+                        if (tab == DetailTab.EPISODES && loaded is UiState.Error) {
+                            item(key = "episodes-error") {
+                                Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(loaded.message, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { viewModel.loadEpisodes(selectedSeason) }) { Text("Retry") }
+                                }
                             }
                         }
-                    }
-                    if (tab == DetailTab.EPISODES && pages.size > 1) {
-                        item(key = "ranges-$selectedSeason") {
-                            EpisodeRangeRow(
-                                ranges = pages.map { it.first().episodeNumber..it.last().episodeNumber },
-                                shown = shownPage,
-                                onPick = { pickedPage = it }
-                            ) { openSources(selectedSeason, it) }
+                        if (tab == DetailTab.EPISODES && pages.size > 1) {
+                            item(key = "ranges-$selectedSeason") {
+                                EpisodeRangeRow(
+                                    ranges = pages.map { it.first().episodeNumber..it.last().episodeNumber },
+                                    shown = shownPage,
+                                    onPick = { pickedPage = it }
+                                ) { openSources(selectedSeason, it) }
+                            }
                         }
-                    }
-                    if (tab == DetailTab.EPISODES) items(
-                        pages.getOrNull(shownPage).orEmpty(),
-                        key = { "episode-$selectedSeason-${it.episodeNumber}" }
-                    ) { episode ->
-                        val at = selectedSeason to episode.episodeNumber
-                        val upcoming = EpisodeList.upcoming(episode, newestSeason, today)
-                        EpisodeRow(episode, resumes[at], current = at == (upNext ?: resumeAt), upcoming = upcoming) {
-                            openSources(at.first, at.second)
+                        if (tab == DetailTab.EPISODES) items(
+                            pages.getOrNull(shownPage).orEmpty(),
+                            key = { "episode-$selectedSeason-${it.episodeNumber}" }
+                        ) { episode ->
+                            val at = selectedSeason to episode.episodeNumber
+                            val upcoming = EpisodeList.upcoming(episode, newestSeason, today)
+                            EpisodeRow(episode, resumes[at], current = at == (upNext ?: resumeAt), upcoming = upcoming) {
+                                openSources(at.first, at.second)
+                            }
                         }
                     }
                 }
@@ -315,7 +321,7 @@ fun TvDetailScreen(
         }
         DetailsTopBar(
             title = (detailState as? UiState.Success)?.data?.name,
-            scrolled = titleScrolledAway(listState),
+            scrolled = !twoPane && titleScrolledAway(listState),
             onBackClick = onBackClick
         )
     }
