@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.presentation.viewmodel
 
+import com.shinibourne.dutchman.data.AppStores
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
@@ -10,7 +11,6 @@ import com.shinibourne.dutchman.data.cast.CastSession
 import com.shinibourne.dutchman.data.cast.CastTransportState
 import com.shinibourne.dutchman.data.playback.AutoplayPolicy
 import com.shinibourne.dutchman.data.playback.NextEpisode
-import com.shinibourne.dutchman.data.settings.SettingsStore
 import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import com.shinibourne.dutchman.ui.player.TransferPill
 import com.shinibourne.dutchman.ui.player.TransferPills
@@ -54,7 +54,7 @@ data class CastRemoteState(
 
 /** Holds no playback of its own: [CastSession] does. This only shapes it for the screens and relays their taps. */
 class CastRemoteViewModel(application: Application) : AndroidViewModel(application) {
-    private val settings = SettingsStore.get(application)
+    private val settings = AppStores.settings
     private val autoplayCancelled = MutableStateFlow(false)
 
     private data class Session(

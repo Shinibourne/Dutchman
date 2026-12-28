@@ -1,17 +1,14 @@
 package com.shinibourne.dutchman.data.search
 
-import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.recentSearchDataStore by preferencesDataStore(name = "recent_searches")
-
 /** The last [RecentSearches.MAX] searches, as one JSON string in DataStore. Newest first. */
-class RecentSearchStore private constructor(context: Context) {
-    private val dataStore = context.applicationContext.recentSearchDataStore
+class RecentSearchStore(private val dataStore: DataStore<Preferences>) {
 
     val recents: Flow<List<String>> = dataStore.data.map { RecentSearches.decode(it[KEY]) }
 
@@ -29,13 +26,5 @@ class RecentSearchStore private constructor(context: Context) {
 
     companion object {
         private val KEY = stringPreferencesKey("recent_searches_json")
-
-        @Volatile
-        private var instance: RecentSearchStore? = null
-
-        fun get(context: Context): RecentSearchStore =
-            instance ?: synchronized(this) {
-                instance ?: RecentSearchStore(context).also { instance = it }
-            }
     }
 }

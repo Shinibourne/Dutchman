@@ -136,7 +136,7 @@ class TorrentStreamService : Service() {
         }
         startJob?.cancel()
         startJob = serviceScope.launch {
-            val provider = runCatching { DebridSession.provider(appContext) }.getOrNull()
+            val provider = runCatching { DebridSession.provider() }.getOrNull()
             ensureActive()
             if (provider == null || DebridSession.knownUncached(infoHash)) {
                 startTorrent()

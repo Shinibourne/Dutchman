@@ -1,11 +1,10 @@
 package com.shinibourne.dutchman.data.playback
 
+import androidx.datastore.core.DataStore
 import com.shinibourne.dutchman.data.backup.BackupMerge
-import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,11 +13,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-private val Context.resumeDataStore by preferencesDataStore(name = "playback_resume")
-
 /** Last playback position per item, in DataStore. Writes outlive the player screen that requested them. */
-class ResumeStore private constructor(context: Context) {
-    private val dataStore = context.applicationContext.resumeDataStore
+class ResumeStore(private val dataStore: DataStore<Preferences>) {
     private val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     suspend fun get(key: String): ResumeEntry? =
@@ -84,13 +80,5 @@ class ResumeStore private constructor(context: Context) {
 
     companion object {
         private const val PREFIX = "resume:"
-
-        @Volatile
-        private var instance: ResumeStore? = null
-
-        fun get(context: Context): ResumeStore =
-            instance ?: synchronized(this) {
-                instance ?: ResumeStore(context).also { instance = it }
-            }
     }
 }

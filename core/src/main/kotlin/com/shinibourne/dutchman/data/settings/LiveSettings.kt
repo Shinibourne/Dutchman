@@ -1,6 +1,6 @@
 package com.shinibourne.dutchman.data.settings
 
-import android.content.Context
+import com.shinibourne.dutchman.data.AppStores
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,8 +18,8 @@ object LiveSettings {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun start(context: Context) {
-        val store = SettingsStore.get(context)
+    fun start() {
+        val store = AppStores.settings
         scope.launch { store.preferredQuality.collect { preferredQuality = it } }
         scope.launch { store.warnOnMobileData.collect { warnOnMobileData = it } }
     }

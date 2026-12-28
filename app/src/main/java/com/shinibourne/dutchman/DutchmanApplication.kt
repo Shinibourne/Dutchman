@@ -1,5 +1,10 @@
 package com.shinibourne.dutchman
 
+import com.shinibourne.dutchman.data.debrid.DebridKeyCipher
+import com.shinibourne.dutchman.data.AppStores
+import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import android.os.Build
 import android.app.Application
 import android.util.Log
 import com.shinibourne.dutchman.data.logs.AppLog
@@ -19,6 +24,10 @@ class DutchmanApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         AppConfig.tmdbApiKey = BuildConfig.TMDB_API_KEY
         AppConfig.debug = BuildConfig.DEBUG
+        AppConfig.version = BuildConfig.VERSION_NAME
+        AppConfig.abis = Build.SUPPORTED_ABIS.toList()
+        AppConfig.keyCipher = DebridKeyCipher
+        AppStores.open = { name -> PreferenceDataStoreFactory.create { preferencesDataStoreFile(name) } }
         AppLog.sink = { level, tag, message, error ->
             when (level) {
                 AppLog.Level.DEBUG -> Log.d(tag, message)
@@ -28,7 +37,7 @@ class DutchmanApplication : Application(), ImageLoaderFactory {
         }
         CrashReports.install(this)
         TorrentStreamService.clearNotification(this)
-        LiveSettings.start(this)
+        LiveSettings.start()
         MobileData.watch(this)
     }
 

@@ -22,6 +22,7 @@ dependencies {
     implementation(libs.moshi)
     implementation(libs.moshi.kotlin)
     implementation(libs.okhttp.logging)
+    implementation(libs.androidx.datastore.preferences.core)
 
     // Android has its own XML pull parser; this one stands in for it when compiling and testing here.
     compileOnly(libs.kxml2)
@@ -29,4 +30,11 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+tasks.test {
+    testLogging {
+        // The whole reason in the build log, not just the line number.
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }

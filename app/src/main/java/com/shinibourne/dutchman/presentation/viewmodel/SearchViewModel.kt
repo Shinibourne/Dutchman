@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.presentation.viewmodel
 
+import com.shinibourne.dutchman.data.AppStores
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -31,7 +32,7 @@ class SearchViewModel @JvmOverloads constructor(
     application: Application,
     savedStateHandle: SavedStateHandle,
     repository: SearchRepository = SearchRepository.live(),
-    private val recents: RecentSearchStore = RecentSearchStore.get(application),
+    private val recents: RecentSearchStore = AppStores.recentSearches,
     private val browser: BrowseRepository = BrowseRepository.shared
 ) : AndroidViewModel(application) {
 

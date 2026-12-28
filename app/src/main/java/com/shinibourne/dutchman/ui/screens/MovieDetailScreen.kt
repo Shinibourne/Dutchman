@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.data.AppStores
 import com.shinibourne.dutchman.ui.isTwoPane
 import com.shinibourne.dutchman.ui.theme.Background
 import androidx.compose.foundation.background
@@ -27,17 +28,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.shinibourne.dutchman.data.addon.TorrentOption
 import com.shinibourne.dutchman.data.asia.AsianOrigin
 import com.shinibourne.dutchman.data.library.LibraryKind
 import com.shinibourne.dutchman.data.library.LibraryLogic
-import com.shinibourne.dutchman.data.library.LibraryStore
 import com.shinibourne.dutchman.data.library.StashEntry
 import com.shinibourne.dutchman.data.playback.ResumeEntry
 import com.shinibourne.dutchman.data.playback.ResumePolicy
-import com.shinibourne.dutchman.data.playback.ResumeStore
 import com.shinibourne.dutchman.data.playback.SourcesRequest
 import com.shinibourne.dutchman.presentation.state.DetailsMeta
 import com.shinibourne.dutchman.presentation.state.SourceEmptyState
@@ -65,11 +63,10 @@ fun MovieDetailScreen(
     val pageScroll = rememberScrollState()
     val detailState by viewModel.detailState.collectAsState()
     val streamState by viewModel.streamState.collectAsState()
-    val context = LocalContext.current
     // Null until the store has been read.
-    val resumeEntries by remember { ResumeStore.get(context).entries }
+    val resumeEntries by remember { AppStores.resume.entries }
         .collectAsState(initial = null as Map<String, ResumeEntry>?)
-    val library = remember { LibraryStore.get(context) }
+    val library = AppStores.library
     val stash by library.stash.collectAsState(initial = emptyList())
     // Saved, so coming back from the player lands on the source list again.
     var showSources by rememberSaveable { mutableStateOf(false) }

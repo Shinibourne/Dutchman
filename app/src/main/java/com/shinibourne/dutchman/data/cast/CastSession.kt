@@ -1,15 +1,14 @@
 package com.shinibourne.dutchman.data.cast
 
+import com.shinibourne.dutchman.data.AppStores
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.PowerManager
 import com.shinibourne.dutchman.data.library.LibraryLogic
-import com.shinibourne.dutchman.data.library.LibraryStore
 import com.shinibourne.dutchman.data.playback.NextEpisode
 import com.shinibourne.dutchman.data.playback.PlaybackItem
 import com.shinibourne.dutchman.data.playback.ResumeEntry
 import com.shinibourne.dutchman.data.playback.ResumePolicy
-import com.shinibourne.dutchman.data.playback.ResumeStore
 import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import com.shinibourne.dutchman.data.torrent.TorrentHttpServer
 import kotlinx.coroutines.CancellationException
@@ -279,7 +278,7 @@ object CastSession {
                 }
                 if (sessionId != id || _phase.value != Phase.CASTING) return@launch
                 // A title watched before (a movie resumed, an episode half seen) starts where it was left.
-                val resumeAt = runCatching { ResumeStore.get(app).get(next.key) }.getOrNull()
+                val resumeAt = runCatching { AppStores.resume.get(next.key) }.getOrNull()
                     ?.takeIf(ResumePolicy::shouldOffer)?.positionMs ?: 0L
                 CastLog.i("Next on the TV at $resumeAt ms")
                 // From here the position, saves and the end check are about the new episode.
@@ -556,7 +555,7 @@ object CastSession {
         val playing = item ?: return
         val app = appContext ?: return
         val decision = ResumePolicy.evaluate(positionMs, durationMs)
-        val resume = ResumeStore.get(app)
+        val resume = AppStores.resume
         when (decision) {
             ResumePolicy.Decision.SAVE ->
                 resume.saveAsync(playing.key, ResumeEntry(positionMs, durationMs, playing.infoHash, playing.fileIdx))
@@ -564,7 +563,7 @@ object CastSession {
             ResumePolicy.Decision.SKIP -> Unit
         }
         LibraryLogic.candidate(playing, positionMs, durationMs, System.currentTimeMillis())
-            ?.let { LibraryStore.get(app).recordPlaybackAsync(decision, it, playing.guide) }
+            ?.let { AppStores.library.recordPlaybackAsync(decision, it, playing.guide) }
     }
 
     @Suppress("DEPRECATION")

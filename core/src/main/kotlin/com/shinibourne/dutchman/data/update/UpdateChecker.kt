@@ -1,10 +1,8 @@
 package com.shinibourne.dutchman.data.update
 
-import android.content.Context
-import android.os.Build
-import android.util.Log
-import com.shinibourne.dutchman.BuildConfig
-import com.shinibourne.dutchman.data.settings.SettingsStore
+import com.shinibourne.dutchman.AppConfig
+import com.shinibourne.dutchman.data.AppStores
+import com.shinibourne.dutchman.data.logs.AppLog
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.CancellationException
@@ -56,8 +54,8 @@ object UpdateChecker {
     val prompt: StateFlow<Update?> = _prompt.asStateFlow()
 
     /** At most once a day, and only when "Check for updates" is on. A version answered with "Later" stays quiet. */
-    suspend fun checkDaily(context: Context) {
-        val settings = SettingsStore.get(context)
+    suspend fun checkDaily() {
+        val settings = AppStores.settings
         val state = settings.updateState.first()
         val now = System.currentTimeMillis()
         // A clock set back must not stop the checks: only a last check within the past day counts.
@@ -88,7 +86,7 @@ object UpdateChecker {
                         if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
                         val dto = source.read(response.body!!.source()) ?: throw IOException("empty answer")
                         val update = Release.update(
-                            dto, BuildConfig.VERSION_NAME, Build.SUPPORTED_ABIS.toList(), source.host
+                            dto, AppConfig.version, AppConfig.abis, source.host
                         )
                         return@withContext update?.let { UpdateResult.Available(it) } ?: UpdateResult.UpToDate
                     }
@@ -97,7 +95,7 @@ object UpdateChecker {
                 throw e
             } catch (e: Exception) {
                 failed = true
-                Log.w(TAG, "Check failed at ${source.host}: ${e.javaClass.simpleName} ${e.message}")
+                AppLog.w(TAG, "Check failed at ${source.host}: ${e.javaClass.simpleName} ${e.message}")
             }
         }
         if (failed) UpdateResult.Failed else UpdateResult.NoRelease
