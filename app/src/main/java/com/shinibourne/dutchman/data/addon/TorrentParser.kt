@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.data.addon
 
+import com.shinibourne.dutchman.data.torrent.FileSelector
 import com.shinibourne.dutchman.data.device.DeviceCodecCaps
 import com.shinibourne.dutchman.data.settings.QualityPreference
 import com.shinibourne.dutchman.data.torrent.ProbeResult
@@ -95,12 +96,12 @@ object TorrentParser {
         qualityRegex.find(text)?.value?.let(::normalizeQuality) ?: "Unknown"
 
     /**
-     * Drop dead torrents, dedupe by infoHash+fileIdx, sort by quality then seeders.
+     * Drop dead torrents and ones that aren't a video (their seeder counts are often faked), dedupe by infoHash+fileIdx, sort by quality then seeders.
      * Options from scrapers carry no traits, so they are filled in from the label here.
      */
     fun rank(options: List<TorrentOption>): List<TorrentOption> =
         options
-            .filter { it.seeders > 0 }
+            .filter { it.seeders > 0 && !FileSelector.isNeverVideo(it.label) }
             .distinctBy { it.infoHash to it.fileIdx }
             .map(::withDetectedTraits)
             .sortedWith(
