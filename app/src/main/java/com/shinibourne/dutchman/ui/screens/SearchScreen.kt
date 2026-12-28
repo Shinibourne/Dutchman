@@ -194,8 +194,9 @@ fun SearchScreen(
                     val view = remember(phase, state.filter, filters, genres) {
                         SearchNarrowing.apply(phase.results.view(state.filter), filters, genres)
                     }
+                    val error = view.error
                     when {
-                        view.error != null -> MessageWithRetry(view.error, viewModel::retry)
+                        error != null -> MessageWithRetry(error, viewModel::retry)
                         view.isEmpty -> Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                             view.notice?.let { Notice(it) }
                             if (filters.narrowsSearch) Notice("Filtered results")

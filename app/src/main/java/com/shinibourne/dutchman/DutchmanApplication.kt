@@ -1,6 +1,8 @@
 package com.shinibourne.dutchman
 
 import android.app.Application
+import android.util.Log
+import com.shinibourne.dutchman.data.logs.AppLog
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
@@ -15,6 +17,15 @@ import com.shinibourne.dutchman.ui.image.ImageCacheConfig
 class DutchmanApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        AppConfig.tmdbApiKey = BuildConfig.TMDB_API_KEY
+        AppConfig.debug = BuildConfig.DEBUG
+        AppLog.sink = { level, tag, message, error ->
+            when (level) {
+                AppLog.Level.DEBUG -> Log.d(tag, message)
+                AppLog.Level.INFO -> Log.i(tag, message)
+                AppLog.Level.WARN -> Log.w(tag, message, error)
+            }
+        }
         CrashReports.install(this)
         TorrentStreamService.clearNotification(this)
         LiveSettings.start(this)

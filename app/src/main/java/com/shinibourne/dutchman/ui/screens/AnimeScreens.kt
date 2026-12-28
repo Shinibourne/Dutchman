@@ -401,10 +401,11 @@ private fun AnimeEpisodeRow(
             }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (info?.title != null) {
+            val title = info?.title
+            if (title != null) {
                 Text("Episode $episode", fontSize = 12.sp, color = Muted)
                 Text(
-                    info.title,
+                    title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,

@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Dutchman"
 include(":app")
+include(":core")

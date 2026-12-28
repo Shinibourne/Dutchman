@@ -346,8 +346,9 @@ fun DutchmanApp() {
             sourcesRequest = SourcesRequest(next.season, next.episode)
             leave()
             if (casting && item != null) {
+                val anilistId = item.anilistId
                 val detail = when {
-                    item.anilistId != null -> Screen.AnimeDetail.createRoute(item.anilistId)
+                    anilistId != null -> Screen.AnimeDetail.createRoute(anilistId)
                     item.libraryKind == LibraryKind.TV -> Screen.TvDetail.createRoute(item.tmdbId)
                     else -> null
                 }
