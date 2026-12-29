@@ -2,6 +2,7 @@ package com.shinibourne.dutchman
 
 import com.shinibourne.dutchman.data.device.DeviceCodecCaps
 import java.io.File
+import java.io.InputStream
 
 /** What the shared code needs to know about the app it runs in. Set once, before anything else starts. */
 object AppConfig {
@@ -16,6 +17,17 @@ object AppConfig {
     @Volatile
     var version: String = ""
 
+    @Volatile
+    var versionCode: Int = 0
+
+    /** "release" or "debug". */
+    @Volatile
+    var buildType: String = ""
+
+    /** The commit it was built from. */
+    @Volatile
+    var commit: String = ""
+
     /** The kinds of processor the device runs, best first ("arm64-v8a"): picks the file an update links to. */
     @Volatile
     var abis: List<String> = emptyList()
@@ -27,6 +39,18 @@ object AppConfig {
     /** For files that may be deleted at any time: what is being streamed goes here. */
     @Volatile
     lateinit var cacheDir: File
+
+    /** For files that must stay. */
+    @Volatile
+    lateinit var filesDir: File
+
+    /** Opens a file that ships with the app, "licenses/GPL-3.0.txt" for one. */
+    @Volatile
+    lateinit var openAsset: (path: String) -> InputStream
+
+    /** True on mobile data that the viewer hasn't agreed to use yet. */
+    @Volatile
+    var askBeforeStreaming: () -> Boolean = { false }
 
     /** What the device can decode. Slow the first time, so call it off the main thread. */
     @Volatile

@@ -52,7 +52,7 @@ jobs:
       - name: Run unit tests
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: ./gradlew :core:test testDebugUnitTest --continue
+        run: ./gradlew :core:test :screens-desktop:test testDebugUnitTest --continue
 
       - name: Upload test reports
         if: failure()
@@ -62,6 +62,7 @@ jobs:
           path: |
             app/build/reports/tests/
             core/build/reports/tests/
+            screens/desktop/build/reports/tests/
           retention-days: 3
 
       - name: Build with Gradle

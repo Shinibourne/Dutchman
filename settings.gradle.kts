@@ -16,3 +16,7 @@ dependencyResolutionManagement {
 rootProject.name = "Dutchman"
 include(":app")
 include(":core")
+// The same screens, built twice.
+include(":screens-android", ":screens-desktop")
+project(":screens-android").projectDir = file("screens/android")
+project(":screens-desktop").projectDir = file("screens/desktop")
