@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.service
 
+import com.shinibourne.dutchman.data.torrent.formatDownloadSpeed
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -380,8 +381,8 @@ class TorrentStreamService : Service() {
             StreamState.IDLE -> "Starting stream"
         }
         val text = status.error
-            ?: if (status.debrid) formatSpeed(status.downloadSpeedBps)
-            else "${formatSpeed(status.downloadSpeedBps)} • ${status.peers} peers"
+            ?: if (status.debrid) formatDownloadSpeed(status.downloadSpeedBps)
+            else "${formatDownloadSpeed(status.downloadSpeedBps)} • ${status.peers} peers"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
@@ -415,11 +416,6 @@ class TorrentStreamService : Service() {
         private const val EXTRA_TARGET_EPISODE = "targetEpisode"
         private const val EXTRA_TARGET_SEASON = "targetSeason"
         private const val EXTRA_TARGET_TV = "targetTv"
-
-        fun formatSpeed(bytesPerSec: Long): String = when {
-            bytesPerSec >= 1_048_576 -> String.format("%.1f MB/s", bytesPerSec / 1_048_576.0)
-            else -> String.format("%d KB/s", bytesPerSec / 1024)
-        }
 
         /** Resets engine status synchronously, then starts the foreground service. */
         fun start(

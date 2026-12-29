@@ -148,6 +148,7 @@ androidComponents {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":screens-android"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

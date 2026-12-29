@@ -1,5 +1,8 @@
 package com.shinibourne.dutchman
 
+import com.shinibourne.dutchman.data.asia.PrefsKeywordCache
+import com.shinibourne.dutchman.data.logs.LogExport
+import com.shinibourne.dutchman.data.logs.LogFile
 import com.shinibourne.dutchman.data.device.DeviceCodecSupport
 import com.shinibourne.dutchman.data.debrid.DebridKeyCipher
 import com.shinibourne.dutchman.data.AppStores
@@ -33,6 +36,14 @@ class DutchmanApplication : Application(), SingletonImageLoader.Factory {
         AppConfig.abis = Build.SUPPORTED_ABIS.toList()
         AppConfig.keyCipher = DebridKeyCipher
         AppConfig.cacheDir = cacheDir
+        AppConfig.filesDir = filesDir
+        AppConfig.versionCode = BuildConfig.VERSION_CODE
+        AppConfig.buildType = BuildConfig.BUILD_TYPE
+        AppConfig.commit = BuildConfig.GIT_SHA
+        AppConfig.openAsset = { assets.open(it) }
+        AppConfig.askBeforeStreaming = { MobileData.shouldAsk(this) }
+        LogFile.write = { LogExport.write(this, it) }
+        AppStores.keywords = PrefsKeywordCache(this)
         AppConfig.codecCaps = { DeviceCodecSupport.caps }
         AppStores.open = { name -> PreferenceDataStoreFactory.create { preferencesDataStoreFile(name) } }
         AppLog.sink = { level, tag, message, error ->

@@ -15,3 +15,4 @@ local.properties
 *.p12
 *.pem
 /core/build
+/screens/*/build
