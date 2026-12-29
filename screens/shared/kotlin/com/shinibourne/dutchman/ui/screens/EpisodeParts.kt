@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.SideRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +56,7 @@ internal fun EpisodeRangeRow(ranges: List<IntRange>, shown: Int, onPick: (Int) -
     var asking by rememberSaveable { mutableStateOf(false) }
     // The first range keeps "Go to…" in view; it sits before the ranges, so theirs start at 1.
     LaunchedEffect(shown, ranges.size) { state.animateScrollToItem(if (shown == 0) 0 else shown + 1) }
-    LazyRow(
+    SideRow(
         state = state,
         modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
         contentPadding = PaddingValues(horizontal = 20.dp),

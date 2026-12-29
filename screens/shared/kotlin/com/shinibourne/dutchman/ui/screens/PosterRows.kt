@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.SideRow
 import com.shinibourne.dutchman.ui.BackHandler
 import com.shinibourne.dutchman.ui.tileSize
 import androidx.compose.foundation.background
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -102,7 +102,7 @@ fun PosterRowSection(
         if (row.posters.isEmpty() && !row.loading && row.error == null) {
             Text("Nothing found.", modifier = Modifier.padding(horizontal = 16.dp))
         }
-        LazyRow(
+        SideRow(
             state = state,
             contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)

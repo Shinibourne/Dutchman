@@ -1,6 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
-import androidx.compose.foundation.horizontalScroll
+import com.shinibourne.dutchman.ui.sideScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
@@ -37,7 +36,7 @@ fun AsiaTab(
     onMovieClick: (Int) -> Unit,
     onTvClick: (Int) -> Unit,
     onPlay: (LibraryKind, Int) -> Unit,
-    viewModel: AsiaViewModel = viewModel()
+    viewModel: AsiaViewModel = viewModel { AsiaViewModel() }
 ) {
     val state by viewModel.state.collectAsState()
     val onClick = if (state.media == AsiaMedia.MOVIE) onMovieClick else onTvClick
@@ -124,7 +123,7 @@ fun AsiaTab(
 @Composable
 private fun ChipLine(content: @Composable () -> Unit) {
     Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        modifier = Modifier.sideScroll().padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) { content() }
 }

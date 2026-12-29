@@ -41,7 +41,7 @@ import com.shinibourne.dutchman.presentation.viewmodel.DebridSettingsViewModel
 
 /** The rows of the "Debrid" section. */
 @Composable
-internal fun DebridSettings(viewModel: DebridSettingsViewModel = viewModel()) {
+internal fun DebridSettings(viewModel: DebridSettingsViewModel = viewModel { DebridSettingsViewModel() }) {
     val service by viewModel.service.collectAsState()
     val hasKey by viewModel.hasKey.collectAsState()
     val enabled by viewModel.enabled.collectAsState()

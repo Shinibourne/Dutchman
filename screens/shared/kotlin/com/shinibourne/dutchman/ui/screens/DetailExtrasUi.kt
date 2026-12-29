@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.SideRow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
 import java.net.URLEncoder
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -167,7 +167,7 @@ private fun SagaSection(section: Section<List<SagaPart>>, onMovieClick: (Int) ->
     if (section is Section.Hidden) return
     SectionFrame("The Saga") {
         when (section) {
-            is Section.Ready -> LazyRow(
+            is Section.Ready -> SideRow(
                 contentPadding = ROW_PADDING,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -195,7 +195,7 @@ private fun SimilarSection(section: Section<List<RelatedTitle>>, onClick: (Int) 
     if (section is Section.Hidden) return
     SectionFrame("Similar voyages") {
         when (section) {
-            is Section.Ready -> LazyRow(
+            is Section.Ready -> SideRow(
                 contentPadding = ROW_PADDING,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -213,7 +213,7 @@ private fun AnimeRow(title: String, section: Section<List<AnimeRelated>>, onClic
     if (section is Section.Hidden) return
     SectionFrame(title) {
         when (section) {
-            is Section.Ready -> LazyRow(
+            is Section.Ready -> SideRow(
                 contentPadding = ROW_PADDING,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -238,7 +238,7 @@ private fun CastSection(section: Section<List<CastMember>>) {
     if (section is Section.Hidden) return
     SectionFrame("Crew aboard") {
         when (section) {
-            is Section.Ready -> LazyRow(
+            is Section.Ready -> SideRow(
                 contentPadding = ROW_PADDING,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {

@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.SideRow
 import com.shinibourne.dutchman.ui.screenWidthDp
 import com.shinibourne.dutchman.data.AppStores
 import com.shinibourne.dutchman.ui.isTwoPane
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -239,7 +239,7 @@ fun TvDetailScreen(
                             item(key = "extras") { TvExtrasBlock(viewModel.extras, onTvClick) }
                         }
                         if (tab == DetailTab.EPISODES) item(key = "seasons") {
-                            LazyRow(
+                            SideRow(
                                 state = seasonRow,
                                 modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
                                 contentPadding = PaddingValues(horizontal = 20.dp),

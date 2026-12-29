@@ -75,7 +75,7 @@ fun HomeScreen(
     onSearch: (SearchFilter) -> Unit,
     /** The mini casting bar, drawn just above the bottom navigation while a TV plays; nothing by default. */
     castBar: @Composable () -> Unit = {},
-    viewModel: HomeViewModel = viewModel()
+    viewModel: HomeViewModel = viewModel { HomeViewModel() }
 ) {
     // A phone on its side: the menu takes the full height at the side and the header shrinks into the page.
     val low = isLowScreen()

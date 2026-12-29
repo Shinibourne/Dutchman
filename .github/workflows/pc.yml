@@ -1,0 +1,75 @@
+name: PC build
+
+# The PC app for Linux and Windows, one download each.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - 'desktop/**'
+      - 'screens/**'
+      - 'core/**'
+      - 'gradle/**'
+      - '*.kts'
+      - 'gradle.properties'
+      - '.github/workflows/pc.yml'
+
+concurrency:
+  group: pc-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+
+jobs:
+  linux:
+    # The torrent library needs a system at least this new (glibc 2.38).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+      - run: chmod +x gradlew && ./gradlew :desktop:createDistributable
+      - name: Open it and take pictures
+        run: desktop/scripts/tour.sh desktop/build/compose/binaries/main/app/Dutchman/bin/Dutchman
+      # A tar keeps the program runnable; the artifact zip would not.
+      - run: tar -C desktop/build/compose/binaries/main/app -czf dutchman-linux.tar.gz Dutchman
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dutchman-pc-linux
+          path: dutchman-linux.tar.gz
+          compression-level: 0
+          retention-days: 3
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+      - run: ./gradlew :desktop:createDistributable
+      - name: Check that it starts and stays open
+        run: |
+          desktop/build/compose/binaries/main/app/Dutchman/Dutchman.exe > run.txt 2>&1 & 
+          sleep 25; cut -c1-240 run.txt | head -60
+          tasklist | grep -i dutchman.exe
+          ls "$APPDATA/Dutchman"
+          taskkill //F //IM Dutchman.exe
+          if grep -A15 -m3 "Exception" run.txt; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dutchman-pc-windows
+          path: desktop/build/compose/binaries/main/app/
+          retention-days: 3

@@ -20,6 +20,10 @@ object AppConfig {
     @Volatile
     var versionCode: Int = 0
 
+    /** False on a PC: no mobile data, one player, nothing to cast to yet. */
+    @Volatile
+    var phone: Boolean = true
+
     /** "release" or "debug". */
     @Volatile
     var buildType: String = ""

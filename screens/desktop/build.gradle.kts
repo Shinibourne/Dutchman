@@ -27,6 +27,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences.core)
     implementation(libs.jetbrains.lifecycle.viewmodel.compose)
     implementation(libs.jetbrains.lifecycle.viewmodel.savedstate)
+    implementation(libs.jetbrains.navigation.compose)
 
     implementation(compose.desktop.common)
     implementation(compose.material3)
