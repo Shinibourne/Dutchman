@@ -23,6 +23,8 @@ dependencies {
     implementation(libs.moshi.kotlin)
     implementation(libs.okhttp.logging)
     implementation(libs.androidx.datastore.preferences.core)
+    // Needs the native library of the system it runs on, which each app adds.
+    implementation(libs.libtorrent4j)
 
     // Android has its own XML pull parser; this one stands in for it when compiling and testing here.
     compileOnly(libs.kxml2)

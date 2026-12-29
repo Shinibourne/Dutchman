@@ -176,7 +176,7 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.datastore.preferences)
 
-    implementation(libs.libtorrent4j)
+    // The torrent engine itself is in :core; these are its native libraries.
     implementation(libs.libtorrent4j.android.arm64)
     implementation(libs.libtorrent4j.android.arm)
     implementation(libs.libtorrent4j.android.x8664)

@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman
 
+import com.shinibourne.dutchman.data.device.DeviceCodecSupport
 import com.shinibourne.dutchman.data.debrid.DebridKeyCipher
 import com.shinibourne.dutchman.data.AppStores
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -27,12 +28,15 @@ class DutchmanApplication : Application(), ImageLoaderFactory {
         AppConfig.version = BuildConfig.VERSION_NAME
         AppConfig.abis = Build.SUPPORTED_ABIS.toList()
         AppConfig.keyCipher = DebridKeyCipher
+        AppConfig.cacheDir = cacheDir
+        AppConfig.codecCaps = { DeviceCodecSupport.caps }
         AppStores.open = { name -> PreferenceDataStoreFactory.create { preferencesDataStoreFile(name) } }
         AppLog.sink = { level, tag, message, error ->
             when (level) {
                 AppLog.Level.DEBUG -> Log.d(tag, message)
                 AppLog.Level.INFO -> Log.i(tag, message)
                 AppLog.Level.WARN -> Log.w(tag, message, error)
+                AppLog.Level.ERROR -> Log.e(tag, message, error)
             }
         }
         CrashReports.install(this)
