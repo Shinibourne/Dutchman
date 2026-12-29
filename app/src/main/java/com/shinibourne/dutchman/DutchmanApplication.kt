@@ -9,10 +9,14 @@ import android.os.Build
 import android.app.Application
 import android.util.Log
 import com.shinibourne.dutchman.data.logs.AppLog
-import coil.ImageLoader
-import coil.ImageLoaderFactory
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.request.crossfade
+import okio.Path.Companion.toOkioPath
+import kotlin.concurrent.thread
 import com.shinibourne.dutchman.data.logs.CrashReports
 import com.shinibourne.dutchman.data.network.MobileData
 import com.shinibourne.dutchman.service.TorrentStreamService
@@ -20,7 +24,7 @@ import com.shinibourne.dutchman.data.settings.LiveSettings
 import com.shinibourne.dutchman.ui.image.ImageCacheConfig
 
 /** Owns the app-wide Coil loader: posters are immutable on TMDB/AniList, so they are cached hard. */
-class DutchmanApplication : Application(), ImageLoaderFactory {
+class DutchmanApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         AppConfig.tmdbApiKey = BuildConfig.TMDB_API_KEY
@@ -43,17 +47,18 @@ class DutchmanApplication : Application(), ImageLoaderFactory {
         TorrentStreamService.clearNotification(this)
         LiveSettings.start()
         MobileData.watch(this)
+        // Up to 250 MB of posters in the format of Coil 2, which nothing reads any more.
+        thread(name = "old-posters") { ImageCacheConfig.oldDirectory(cacheDir).deleteRecursively() }
     }
 
-    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+    override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
         .crossfade(ImageCacheConfig.CROSSFADE_MS)
-        .memoryCache { MemoryCache.Builder(this).maxSizePercent(ImageCacheConfig.MEMORY_PERCENT).build() }
+        .memoryCache { MemoryCache.Builder().maxSizePercent(context, ImageCacheConfig.MEMORY_PERCENT).build() }
         .diskCache {
             DiskCache.Builder()
-                .directory(ImageCacheConfig.directory(cacheDir))
+                .directory(ImageCacheConfig.directory(cacheDir).toOkioPath())
                 .maxSizeBytes(ImageCacheConfig.DISK_BYTES)
                 .build()
         }
-        .respectCacheHeaders(false)
         .build()
 }

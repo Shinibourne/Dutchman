@@ -36,11 +36,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.imageLoader
-import coil.request.CachePolicy
-import coil.request.ImageRequest
-import coil.size.Scale
+import coil3.compose.AsyncImage
+import coil3.SingletonImageLoader
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.size.Scale
 import com.shinibourne.dutchman.R
 import com.shinibourne.dutchman.ui.theme.Gold
 import com.shinibourne.dutchman.ui.theme.Parchment
@@ -155,7 +155,7 @@ fun PrefetchPosters(urls: List<String?>, lastVisibleIndex: () -> Int) {
     LaunchedEffect(last, urls.size, tile) {
         for (url in PosterPrefetch.next(latestUrls, last, queued)) {
             queued += url
-            context.imageLoader.enqueue(posterRequest(context, url, density, tile))
+            SingletonImageLoader.get(context).enqueue(posterRequest(context, url, density, tile))
         }
     }
 }
