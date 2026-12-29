@@ -15,11 +15,12 @@ import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
-import androidx.core.graphics.drawable.toBitmap
 import androidx.media.VolumeProviderCompat
-import coil.ImageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.shinibourne.dutchman.data.addon.TorrentOption
@@ -59,7 +60,6 @@ class TorrentStreamService : Service() {
     private var startJob: Job? = null
     private val art = MutableStateFlow<Pair<String, Bitmap>?>(null)
     private var castView: CastView? = null
-    private val imageLoader by lazy { ImageLoader(applicationContext) }
 
     /** What the cast notification is built from; a new value rebuilds it. */
     private data class CastView(
@@ -217,10 +217,10 @@ class TorrentStreamService : Service() {
                     art.value = null
                     return@collect
                 }
-                val result = imageLoader.execute(
+                val result = SingletonImageLoader.get(applicationContext).execute(
                     ImageRequest.Builder(applicationContext).data(url).allowHardware(false).size(512).build()
                 )
-                (result as? SuccessResult)?.drawable?.toBitmap()?.let { art.value = url to it }
+                (result as? SuccessResult)?.image?.toBitmap()?.let { art.value = url to it }
             }
         }
         serviceScope.launch {

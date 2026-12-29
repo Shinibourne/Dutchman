@@ -169,6 +169,8 @@ dependencies {
     implementation(libs.okhttp.logging)
 
     implementation(libs.coil.compose)
+    // Coil loads nothing from the internet without it.
+    implementation(libs.coil.network.okhttp)
 
     // MediaSessionCompat, VolumeProviderCompat and the MediaStyle notification for the lock-screen cast controls.
     implementation(libs.androidx.media)

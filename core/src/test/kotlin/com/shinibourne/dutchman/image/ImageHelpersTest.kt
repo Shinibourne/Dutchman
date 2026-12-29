@@ -81,6 +81,6 @@ class ImageHelpersTest {
         assertEquals(250L * 1024 * 1024, ImageCacheConfig.DISK_BYTES)
         assertEquals(0.25, ImageCacheConfig.MEMORY_PERCENT, 0.0)
         assertEquals(150, ImageCacheConfig.CROSSFADE_MS)
-        assertEquals(File("/c/image_cache"), ImageCacheConfig.directory(File("/c")))
+        assertEquals(File("/c/posters"), ImageCacheConfig.directory(File("/c")))
     }
 }

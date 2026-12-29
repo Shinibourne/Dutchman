@@ -5,12 +5,15 @@ import java.io.File
 /** Settings of the app-wide Coil loader. Pure JVM so the numbers and the folder are testable. */
 object ImageCacheConfig {
     /** Under cacheDir, but not under the torrent cache: Settings "Clear cache" only empties `torrents`. */
-    const val DIR_NAME = "image_cache"
+    const val DIR_NAME = "posters"
     const val DISK_BYTES = 250L * 1024 * 1024
     const val MEMORY_PERCENT = 0.25
     const val CROSSFADE_MS = 150
 
     fun directory(cacheDir: File): File = File(cacheDir, DIR_NAME)
+
+    /** Where Coil 2 kept them, until 1.2.0. */
+    fun oldDirectory(cacheDir: File): File = File(cacheDir, "image_cache")
 }
 
 /**
