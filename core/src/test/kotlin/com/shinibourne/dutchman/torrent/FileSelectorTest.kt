@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.torrent
 
+import com.shinibourne.dutchman.data.torrent.EpisodeTarget
 import com.shinibourne.dutchman.data.torrent.FileSelector
 import com.shinibourne.dutchman.data.torrent.MagnetUri
 import com.shinibourne.dutchman.data.torrent.TorrentFileEntry
@@ -19,6 +20,16 @@ class FileSelectorTest {
         f(3, "Show/Show.S01E02.mkv", 950_000_000),
         f(4, "Show/cover.jpg", 200_000_000)
     )
+
+    @Test fun findsAnEpisodeInAFolderNamedByWindows() {
+        val list = (1..5).map {
+            val path = "[Group] Show (S01-S04) [1080p]\\Season 1\\[Group] Show - 0$it [1080p].mkv"
+            f(it, FileSelector.torrentPath(path, '\\'), 500_000_000)
+        }
+        assertEquals(4, FileSelector.select(list, null, EpisodeTarget(4, 1)))
+        // Elsewhere a backslash is just a character in a name.
+        assertEquals("a\\b/c.mkv", FileSelector.torrentPath("a\\b/c.mkv", '/'))
+    }
 
     @Test fun usesFileIdxWhenValid() = assertEquals(2, FileSelector.select(files, 2))
 

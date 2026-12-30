@@ -384,7 +384,9 @@ object TorrentEngine {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    AppLog.e(TAG, "Engine failure", e)
+                    // Closing removes the torrent while a tick may still be asking about it.
+                    if (run.stopped) AppLog.i(TAG, "Closed in the middle of a tick: ${e.message}")
+                    else AppLog.e(TAG, "Engine failure", e)
                     failRun(run, e.message ?: e.javaClass.simpleName)
                 } finally {
                     // Cancelled while execute() was still creating the session: nothing else would stop it.
@@ -626,7 +628,7 @@ object TorrentEngine {
 
         // File selection.
         val fs = ti.files()
-        val entries = (0 until ti.numFiles()).map { TorrentFileEntry(it, fs.filePath(it), fs.fileSize(it)) }
+        val entries = (0 until ti.numFiles()).map { TorrentFileEntry(it, FileSelector.torrentPath(fs.filePath(it)), fs.fileSize(it)) }
         val selection = FileSelector.explain(entries, fileIdx, target)
         logSelection(entries, fileIdx, target, selection)
         val idx = selection.index ?: throw IOException(
@@ -662,7 +664,7 @@ object TorrentEngine {
         // requested too, but not waited for.
         val resumeOffset = StreamPlan.resumeOffset(
             entry.size, run.startPositionMs, StreamPlan.resumeDurationMs(run.resumeDurationMs, runtimeSeconds)
-        )
+        )?.let { StreamPlan.resumeStart(it, run.bytesPerSec, run.windowPieces, run.pieceLength) }
         val startupPieces = StreamPlan.startupPieces(
             run.fileStartInTorrent, run.pieceLength, entry.size, run.bytesPerSec
         )
@@ -673,7 +675,7 @@ object TorrentEngine {
         if (resumeOffset != null) {
             // Keeps the first engine ticks from sliding the window back to the head.
             run.playhead = resumeOffset
-            AppLog.i(TAG, "Resume at ${run.startPositionMs} ms: estimated piece ${pieceOf(run, resumeOffset)}")
+            AppLog.i(TAG, "Resume at ${run.startPositionMs} ms: loading from piece ${pieceOf(run, resumeOffset)}")
         }
         run.startupSet = startupPieces.toHashSet()
         val filePieces = StreamPlan.pieceRange(run.fileStartInTorrent, run.pieceLength, 0, entry.size - 1)

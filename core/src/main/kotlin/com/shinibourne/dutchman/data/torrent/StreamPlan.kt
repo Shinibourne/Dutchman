@@ -86,6 +86,17 @@ object StreamPlan {
         return (fileSize.toDouble() * startPositionMs / durationMs).toLong().coerceIn(0L, fileSize - 1)
     }
 
+    /**
+     * Where loading starts for a resume estimated at [offset]: a little before it. The estimate is often too far in
+     * (quiet opening scenes take less than their share of the file) and the player starts at a key frame before the
+     * position; anything ahead of the window's start is a slow seek. At most a third of the way back, and a quarter
+     * of the window, so the estimated spot stays well inside it.
+     */
+    fun resumeStart(offset: Long, bytesPerSec: Long, windowPieces: Int, pieceLength: Int): Long =
+        offset - minOf(bytesPerSec * RESUME_LEAD_SECONDS, offset / 3, windowPieces.toLong() * pieceLength / 4)
+
+    private const val RESUME_LEAD_SECONDS = 30L
+
     /** The stored playback duration; the TMDB runtime (often shorter than the file) only when there is none. */
     fun resumeDurationMs(storedDurationMs: Long?, runtimeSeconds: Int?): Long? =
         storedDurationMs?.takeIf { it > 0 } ?: runtimeSeconds?.takeIf { it > 0 }?.let { it * 1000L }

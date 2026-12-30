@@ -1,6 +1,10 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.MouseRemove
 import com.shinibourne.dutchman.ui.SideRow
+import com.shinibourne.dutchman.ui.onRightClick
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.shinibourne.dutchman.ui.BackHandler
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -51,7 +55,10 @@ import com.shinibourne.dutchman.ui.theme.Muted
 /** The two lists of the user's own titles. */
 enum class LibraryList(val label: String) { CONTINUE("Continue the voyage"), STASH("Your stash") }
 
-/** "Continue the voyage": one tile per title with a gold progress bar; long-press offers "Remove from Continue". */
+/**
+ * "Continue the voyage": one tile per title with a gold progress bar; long-press offers "Remove from Continue", and so
+ * do a right click and a cross on the poster on a PC.
+ */
 @Composable
 fun ContinueRow(
     history: List<HistoryEntry>,
@@ -179,8 +186,11 @@ private fun LibraryTile(
     val tile = tileSize()
     var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    val mouse = remember { MutableInteractionSource() }
     Column(
         modifier = (if (fill) Modifier.fillMaxWidth() else Modifier.width(tile.widthDp.dp))
+            .hoverable(mouse)
+            .onRightClick(onRemove?.let { { menuOpen = true } })
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onRemove?.let {
@@ -218,6 +228,7 @@ private fun LibraryTile(
                         .background(Gold)
                 )
             }
+            if (onRemove != null) MouseRemove(mouse, "Remove $title from Continue", onRemove)
         }
         Text(
             title,
