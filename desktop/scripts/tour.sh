@@ -1,7 +1,7 @@
 #!/bin/bash
 # For the build server: opens the PC app on a screen of its own, walks through it, and prints small pictures as text.
 APP=$1
-(sudo apt-get update -q; sudo apt-get install -yq xvfb xdotool openbox imagemagick) >/dev/null 2>&1
+(sudo apt-get update -q; sudo apt-get install -yq xvfb xdotool openbox imagemagick ffmpeg) >/dev/null 2>&1
 export DISPLAY=:9 XDG_DATA_HOME=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d)
 Xvfb :9 -screen 0 1920x1080x24 >/dev/null 2>&1 &
 sleep 1; openbox >/dev/null 2>&1 &
@@ -12,37 +12,77 @@ shot() {
   import -window root shot.png && convert shot.png -resize 1400x -quality 55 shot.jpg
   echo "SHOT $1 $(base64 -w0 shot.jpg)"
 }
-click() { xdotool mousemove "$1" "$2" click 1; }
+click() { xdotool mousemove "$1" "$2"; sleep 0.6; xdotool click 1; }
 sleep 15; xdotool search --name '^Dutchman$' windowmove 0 0
 shot home 5
-xdotool mousemove 640 640; sleep 1; shot row-arrows 1
-click 1255 640; shot row-moved 2
-click 60 330; shot anime 6
-click 60 160; sleep 2; click 200 400; sleep 1
-xdotool mousemove 640 640 click --repeat 10 5; shot scrolled 3
-xdotool click --repeat 15 4; sleep 1; click 300 640; shot details 7
-click 190 411; shot sources 20
-xdotool key Escape; shot sheet-closed 2
-xdotool click 8; shot mouse-back-home 2
-click 1194 63; sleep 2; xdotool type --delay 60 "black sails"; shot search 6
-xdotool key Escape; sleep 1; click 60 205; sleep 6; click 170 640; shot show-small 9
-xdotool search --name '^Dutchman$' windowsize 1910 1040; shot show 4
-click 600 60; shot show-more 4
-xdotool key Escape; sleep 1
-open_result() { click 1820 63; sleep 2; xdotool type --delay 60 "$1"; sleep 7; click 90 "$2"; }
+open_result() { click "$SEARCH" 63; sleep 2; xdotool type --delay 60 "$1"; sleep 7; click 90 "$2"; }
 leave() { xdotool key Escape; sleep 1; xdotool key Escape; sleep 1; }
-open_result "adventure time" 290; shot adventure-time 9; click 600 60; shot adventure-time-more 4; click 485 60
+SEARCH=1194
+xdotool mousemove 640 640; sleep 1; click 1255 640; shot rows 2
+click 300 640; sleep 7; click 190 411; shot sources 20
+xdotool key Escape; sleep 1; xdotool click 8; sleep 1
+xdotool search --name '^Dutchman$' windowsize 1910 1040; SEARCH=1820; sleep 2
+open_result "adventure time" 290; shot adventure-time 9
 xdotool search --name '^Dutchman$' windowsize 800 1040; shot upright 4
-xdotool search --name '^Dutchman$' windowsize 412 900; shot narrow 4
 xdotool search --name '^Dutchman$' windowsize 1910 1040; sleep 2; leave
-open_result "jujutsu kaisen" 604; shot jujutsu 9; leave
-open_result "one piece" 604; shot one-piece 9; leave
-open_result "Battle Spirits Zekkai" 290; shot no-pictures 9; leave
-cut -c1-300 app.txt | head -80
+click 1868 63; shot settings 3; xdotool key Escape; sleep 1
+# Sintel, a free film by the Blender Foundation (CC BY), from peers.
+open_result "sintel" 290; sleep 9; click 190 463; shot film-sources 20
+click 960 319; shot film-starting 4
+for _ in $(seq 1 40); do grep -q "First picture" app.txt && break; sleep 3; done
+sleep 5; xdotool mousemove 900 500; shot film-playing 1
+xdotool key Right; sleep 1; xdotool key Right; shot film-skipped 8
+xdotool key f; shot film-full-screen 4
+xdotool key Escape; sleep 2; xdotool mousemove 800 600; shot film-window 1; xdotool mousemove 1852 1009; sleep 1; xdotool click 1; shot film-full-by-button 3; xdotool key Escape; sleep 2
+xdotool key Escape; shot film-left 3
+xdotool key Escape; sleep 1; xdotool key Escape; sleep 1; xdotool key Escape; shot continue 3
+grep -v 'ALSA lib' app.txt | cut -c1-300 | head -150
 ls "$XDG_DATA_HOME/dutchman"
 kill -0 $PID || { echo "The app has closed"; exit 1; }
 # The build server has no graphics card, which costs one harmless error.
 if grep "Exception" app.txt | grep -v RenderException; then grep -A15 -m5 "Exception" app.txt; exit 1; fi
+xdotool search --name '^Dutchman$' windowclose; sleep 4
+kill $PID 2>/dev/null
+
+echo "A file of our own, with styled subtitles"
+for P in "$(dirname "$APP")"/../lib/app/resources/vlc/vlc/plugins/{codec/libass_plugin.so,text_renderer/libfreetype_plugin.so,video_chroma/libswscale_plugin.so,spu/*.so}; do echo "PLUGIN $(basename $P) $(ldd $P | grep "not found" | tr "\n" " ")"; done
+ldconfig -p | grep -E "libfribidi|libfontconfig|libharfbuzz|libfreetype" ; fc-list | wc -l
+cat > styled.ass <<'END'
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Main,DejaVu Sans,64,&H00FFFFFF,&H000000FF,&H00202020,&H80000000,1,0,0,0,100,100,0,0,1,4,2,2,60,60,60,1
+Style: Sign,DejaVu Serif,90,&H004EC1F2,&H000000FF,&H00182040,&H80000000,1,1,0,0,100,100,0,0,1,5,0,8,60,60,60,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:01:00.00,Main,,0,0,0,,White text at the bottom
+Dialogue: 0,0:00:01.00,0:01:00.00,Sign,,0,0,0,,{\\frz8}Gold and tilted
+END
+ffmpeg -loglevel error -f lavfi -i testsrc2=size=1920x1080:rate=24:duration=60 -f lavfi -i sine=duration=60 -i styled.ass -map 0:v -map 1:a -map 2:s -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -c:s copy -metadata:s:s:0 language=eng "my video.mkv"
+"$APP" "my video.mkv" > app3.txt 2>&1 & PID=$!
+sleep 12; xdotool search --name '^Dutchman$' windowmove 0 0; xdotool mousemove 500 400; shot own-file 2
+xdotool key s; shot own-file-subtitles 2
+xdotool mousemove 1100 740; sleep 2; click 1112 750; shot own-file-panel 2; xdotool key Escape; sleep 1
+xdotool key Up; xdotool key Down; shot own-file-volume 0.4
+click 1140 750; sleep 1; click 1166 750; shot own-file-settings 2; xdotool key Escape; sleep 1
+click 700 400; sleep 1; shot own-file-paused 1
+shot own-file-still-paused 4
+xdotool key space; sleep 1; for _ in 1 2 3 4 5 6; do xdotool key Right; sleep 0.5; done; shot own-file-near-end 0; sleep 4; xdotool key Right; shot own-file-end 3
+xdotool key space; shot own-file-again 5
+xdotool key Escape; shot own-file-left 2
+click 170 640; shot continue-details 9
+click 190 463; for _ in $(seq 1 30); do sleep 2; grep -q "State READY" app3.txt && break; done; shot resume-question 4
+# The gold ring is on nothing yet: Enter does nothing, the button does.
+click 760 440; shot resumed 8
+xdotool key Escape; sleep 2
+grep -v 'ALSA lib' app3.txt | cut -c1-300 | head -120
+if grep "Exception" app3.txt | grep -v RenderException; then exit 1; fi
+kill $PID; sleep 2
+"$APP" > app.txt 2>&1 & PID=$!; sleep 8
+
 echo "Taking the app down the hard way: the next start must have the report"
 kill -SEGV $PID; sleep 5
 "$APP" > app2.txt 2>&1 & PID=$!

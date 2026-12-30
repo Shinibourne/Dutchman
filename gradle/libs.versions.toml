@@ -11,6 +11,7 @@ composeBom = "2025.06.01"
 composeMultiplatform = "1.8.2"
 jetbrainsLifecycle = "2.9.0"
 jetbrainsIcons = "1.7.3"
+vlcj = "4.12.1"
 jetbrainsNavigation = "2.9.0-beta03"
 navigationCompose = "2.9.0"
 retrofit = "2.9.0"
@@ -34,6 +35,7 @@ libtorrent4j = { group = "org.libtorrent4j", name = "libtorrent4j", version.ref 
 libtorrent4j-android-arm64 = { group = "org.libtorrent4j", name = "libtorrent4j-android-arm64", version.ref = "libtorrent4j" }
 libtorrent4j-android-arm = { group = "org.libtorrent4j", name = "libtorrent4j-android-arm", version.ref = "libtorrent4j" }
 libtorrent4j-android-x8664 = { group = "org.libtorrent4j", name = "libtorrent4j-android-x86_64", version.ref = "libtorrent4j" }
+vlcj = { group = "uk.co.caprica", name = "vlcj", version.ref = "vlcj" }
 libtorrent4j-linux = { group = "org.libtorrent4j", name = "libtorrent4j-linux", version.ref = "libtorrent4j" }
 libtorrent4j-windows = { group = "org.libtorrent4j", name = "libtorrent4j-windows", version.ref = "libtorrent4j" }
 libvlc-all = { group = "org.videolan.android", name = "libvlc-all", version.ref = "libvlc" }

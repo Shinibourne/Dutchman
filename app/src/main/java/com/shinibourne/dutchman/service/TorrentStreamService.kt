@@ -33,15 +33,14 @@ import com.shinibourne.dutchman.data.cast.CastNotificationActions
 import com.shinibourne.dutchman.data.cast.CastPlaybackState
 import com.shinibourne.dutchman.data.cast.CastSession
 import com.shinibourne.dutchman.data.cast.CastTransportState
-import com.shinibourne.dutchman.data.debrid.DebridSession
 import com.shinibourne.dutchman.data.torrent.EpisodeTarget
 import com.shinibourne.dutchman.data.torrent.StreamState
 import com.shinibourne.dutchman.data.torrent.StreamStatus
+import com.shinibourne.dutchman.data.torrent.StreamStarter
 import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,28 +125,11 @@ class TorrentStreamService : Service() {
             source = null,
             trackers = trackers,
             addonBaseUrl = "",
-            target = target
+            target = target,
+            runtimeSeconds = runtimeSeconds
         )
-        val startTorrent = {
-            TorrentEngine.start(
-                infoHash, fileIdx, trackers, runtimeSeconds, startPositionMs, resumeDurationMs, target
-            )
-        }
         startJob?.cancel()
-        startJob = serviceScope.launch {
-            val provider = runCatching { DebridSession.provider() }.getOrNull()
-            ensureActive()
-            if (provider == null || DebridSession.knownUncached(infoHash)) {
-                startTorrent()
-            } else {
-                TorrentEngine.startExternal(
-                    provider.name,
-                    open = { onCached -> DebridSession.open(provider, option, onCached) },
-                    onFailure = { DebridSession.failed(provider.name, infoHash, it) },
-                    fallback = startTorrent
-                )
-            }
-        }
+        startJob = serviceScope.launch { StreamStarter.start(option, startPositionMs, resumeDurationMs) }
         observeCast()
         return START_NOT_STICKY
     }

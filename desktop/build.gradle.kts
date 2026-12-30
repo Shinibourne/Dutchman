@@ -58,7 +58,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.libtorrent4j)
+    implementation(libs.vlcj)
     runtimeOnly(libs.kxml2)
+    testImplementation(libs.junit)
     torrentNatives(libs.libtorrent4j.linux)
     torrentNatives(libs.libtorrent4j.windows)
 }
@@ -81,6 +83,8 @@ val copyTorrentNatives by tasks.registering(Sync::class) {
         into("linux-x64/skiko")
     }
     into(appResources)
+    // Put there by scripts/vlc-linux.sh, or the Windows part of pc.yml.
+    preserve { include("*/vlc/**") }
     doLast {
         fileTree(appResources) { include("linux-x64/torrent/*.so", "linux-x64/skiko/*.so") }.forEach(::preferOwnSymbols)
     }

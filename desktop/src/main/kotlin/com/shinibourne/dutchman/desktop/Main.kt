@@ -1,5 +1,13 @@
 package com.shinibourne.dutchman.desktop
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.shinibourne.dutchman.data.settings.CacheStorage
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.concurrent.thread
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.Painter
@@ -42,6 +50,9 @@ import javax.imageio.ImageIO
 import javax.swing.JOptionPane
 import kotlin.system.exitProcess
 
+/** The window is gone at once; what it was playing is still being written down. */
+private const val SAVING_MS = 700L
+
 private const val POSTER_MEMORY_BYTES = 192L * 1024 * 1024
 
 /** Held for as long as the app runs: two at once would overwrite each other's stash. */
@@ -54,7 +65,8 @@ private object Bundled {
     val icon: Painter by lazy { open("dutchman.png").use(ImageIO::read).toPainter() }
 }
 
-fun main() {
+/** An argument is a video file to play. */
+fun main(args: Array<String>) {
     if (runCatching { lock.tryLock() }.getOrNull() == null) {
         JOptionPane.showMessageDialog(null, "Dutchman is already open.", "Dutchman", JOptionPane.INFORMATION_MESSAGE)
         return
@@ -72,20 +84,30 @@ fun main() {
     }
     application {
         val state = rememberWindowState(size = DpSize(1280.dp, 800.dp), position = WindowPosition.PlatformDefault)
+        val pcWindow = remember { PcWindow(state) }
+        val scope = rememberCoroutineScope()
+        var open by remember { mutableStateOf(true) }
         val back = remember { BackPress().apply { listen() } }
         Window(
             onCloseRequest = {
-                TorrentEngine.stop()
-                exitApplication()
+                open = false
+                pcWindow.beforeClosing?.invoke()
+                scope.launch {
+                    TorrentEngine.stop()
+                    delay(SAVING_MS)
+                    exitApplication()
+                }
             },
+            visible = open,
             state = state,
             title = "Dutchman",
             icon = Bundled.icon,
+            onPreviewKeyEvent = { pcWindow.keys?.invoke(it) == true },
             onKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && back.press() }
         ) {
             window.minimumSize = Dimension(480, 480)
             CompositionLocalProvider(LocalUriHandler provides PcLinks) {
-                DutchmanTheme { PcApp(back) }
+                DutchmanTheme { PcApp(back, pcWindow, args.firstOrNull()) }
             }
         }
     }
@@ -131,4 +153,6 @@ private fun setUp() {
             .build()
     }
     LiveSettings.start()
+    // Left by a crash: nothing else is running yet.
+    thread(name = "old-streams") { CacheStorage.clear(CacheStorage.torrentRoot(Folders.cache)) }
 }
