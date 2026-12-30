@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.shinibourne.dutchman.ui.image.PrefetchPosters
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -150,7 +149,7 @@ internal fun GenreRow(names: List<String>, onClick: (String) -> Unit) {
 
 @Composable
 internal fun BrowseGrid(browse: BrowseState, onLoadMore: () -> Unit, onOpen: (SearchHit) -> Unit) {
-    val state = rememberLazyGridState()
+    val state = rememberSteadyGridState()
     val count = browse.items.size
     val nearEnd by remember(count) {
         derivedStateOf { isNearEnd(state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1, count) }

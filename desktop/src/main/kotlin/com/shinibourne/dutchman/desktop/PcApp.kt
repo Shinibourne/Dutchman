@@ -14,18 +14,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerButton
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.shinibourne.dutchman.data.debrid.DebridSession
+import com.shinibourne.dutchman.data.logs.AppLog
 import com.shinibourne.dutchman.ui.BackKey
 import com.shinibourne.dutchman.ui.navigation.Screen
 import com.shinibourne.dutchman.ui.navigation.titlePages
 import kotlinx.coroutines.launch
+import java.awt.AWTEvent
+import java.awt.Toolkit
+import java.awt.event.AWTEventListener
+import java.awt.event.MouseEvent
 
 /** Escape and the mouse's back button. */
 internal class BackPress {
@@ -33,9 +34,25 @@ internal class BackPress {
 
     /** Whatever is open on the page closes first, then the page. False on Home, which stays. */
     fun press(): Boolean = BackKey.press() || goBack()
+
+    /** Compose only knows the back button by its Windows number, so this listens below it. */
+    private val mouse = AWTEventListener { event ->
+        if (event is MouseEvent && event.id == MouseEvent.MOUSE_PRESSED && event.button > MouseEvent.BUTTON3) {
+            AppLog.i("Mouse", "button ${event.button}")
+            if (event.button == if (onWindows) WINDOWS_BACK else LINUX_BACK) press()
+        }
+    }
+
+    fun listen() = Toolkit.getDefaultToolkit().addAWTEventListener(mouse, AWTEvent.MOUSE_EVENT_MASK)
+
+    private companion object {
+        const val WINDOWS_BACK = 4
+
+        /** Java counts two more for sideways scrolling. */
+        const val LINUX_BACK = 6
+    }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun PcApp(back: BackPress) {
     val nav = rememberNavController()
@@ -51,9 +68,7 @@ internal fun PcApp(back: BackPress) {
     }
 
     Surface(
-        modifier = Modifier.fillMaxSize().onPointerEvent(PointerEventType.Press) {
-            if (it.button == PointerButton.Back) back.press()
-        },
+        modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
         Box(Modifier.fillMaxSize()) {

@@ -2,7 +2,6 @@ package com.shinibourne.dutchman.ui.screens
 
 import com.shinibourne.dutchman.ui.SideRow
 import com.shinibourne.dutchman.ui.BackHandler
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -114,7 +113,7 @@ private fun <T> LibraryGrid(
     content: LazyGridScope.(List<T>) -> Unit
 ) {
     BackHandler(onBack = onBack)
-    val state = rememberLazyGridState()
+    val state = rememberSteadyGridState()
     Column(modifier = Modifier.fillMaxSize()) {
         GridHeader(list.label, onBack)
         // Drawn only once the entries are there: an empty grid would lose the scroll position on the way back.

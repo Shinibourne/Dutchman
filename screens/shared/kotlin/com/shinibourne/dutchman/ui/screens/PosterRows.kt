@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -125,7 +124,7 @@ fun PosterGrid(
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
-    val state = rememberLazyGridState()
+    val state = rememberSteadyGridState()
     LoadMoreEffect(row, { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }, onLoadMore)
     PrefetchPosters(row.posters.map { it.imageUrl }) { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
     Column(modifier = Modifier.fillMaxSize()) {

@@ -72,7 +72,7 @@ fun main() {
     }
     application {
         val state = rememberWindowState(size = DpSize(1280.dp, 800.dp), position = WindowPosition.PlatformDefault)
-        val back = remember { BackPress() }
+        val back = remember { BackPress().apply { listen() } }
         Window(
             onCloseRequest = {
                 TorrentEngine.stop()

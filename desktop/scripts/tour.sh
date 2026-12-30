@@ -23,7 +23,7 @@ xdotool mousemove 640 640 click --repeat 10 5; shot scrolled 3
 xdotool click --repeat 15 4; sleep 1; click 300 640; shot details 7
 click 190 411; shot sources 20
 xdotool key Escape; shot sheet-closed 2
-xdotool key Escape; shot back-home 2
+xdotool click 8; shot mouse-back-home 2
 click 1194 63; sleep 2; xdotool type --delay 60 "black sails"; shot search 6
 xdotool key Escape; sleep 1; click 1242 63; shot settings 3
 xdotool mousemove 640 500 click --repeat 20 5; shot settings-end 2

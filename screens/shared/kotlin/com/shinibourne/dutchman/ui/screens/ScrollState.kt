@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import com.shinibourne.dutchman.ui.image.ScrollReset
 
 /**
@@ -16,7 +18,7 @@ import com.shinibourne.dutchman.ui.image.ScrollReset
  */
 @Composable
 internal fun rememberGridStateForKey(key: String): LazyGridState {
-    val state = rememberLazyGridState()
+    val state = rememberSteadyGridState()
     var seen by rememberSaveable { mutableStateOf(key) }
     LaunchedEffect(key) {
         if (ScrollReset.shouldReset(seen, key)) {
@@ -25,4 +27,42 @@ internal fun rememberGridStateForKey(key: String): LazyGridState {
         }
     }
     return state
+}
+
+/**
+ * A grid state that keeps the viewer's place when the window changes size. A grid only remembers the first title of its
+ * top row, and with another number of columns that is another title: left alone, the page creeps up with every change.
+ */
+@Composable
+internal fun rememberSteadyGridState(): LazyGridState {
+    val state = rememberLazyGridState()
+    LaunchedEffect(state) {
+        var width = 0
+        var place = state.place()
+        snapshotFlow { state.layoutInfo.viewportSize.width to state.place() }.collect { (newWidth, newPlace) ->
+            if (newWidth != width) {
+                val changed = width != 0
+                width = newWidth
+                if (changed && place != TOP) {
+                    // Not in the middle of the layout that brought the new size.
+                    withFrameNanos {}
+                    state.scrollToItem(place.first, place.second)
+                }
+            } else if (newPlace.second != place.second || !state.isInTopRow(place.first)) {
+                // Not just the same row starting with another title: the viewer scrolled.
+                place = newPlace
+            }
+        }
+    }
+    return state
+}
+
+private val TOP = 0 to 0
+
+private fun LazyGridState.place(): Pair<Int, Int> = firstVisibleItemIndex to firstVisibleItemScrollOffset
+
+private fun LazyGridState.isInTopRow(index: Int): Boolean {
+    val items = layoutInfo.visibleItemsInfo
+    val top = items.firstOrNull { it.index == firstVisibleItemIndex } ?: return false
+    return items.any { it.index == index && it.row == top.row }
 }
