@@ -313,14 +313,15 @@ fun AnimeDetailScreen(
                             }
                         }
                         val episodes = if (showEpisodes) ranges.getOrNull(shownPage)?.toList().orEmpty() else emptyList()
-                        val grid = EpisodeList.asGrid(episodes, streaming.keys)
+                        // On a big screen also a short list without a single picture: bare rows would leave it empty.
+                        val grid = EpisodeList.asGrid(episodes, streaming.keys) ||
+                            (asCards && episodes.none { it in streaming })
                         if (grid) {
                             items(episodes.chunked(columns), key = { "episodes-${it.first()}" }) { row ->
                                 EpisodeGridRow(row, columns, current, watched, resumes) { openSources(it) }
                             }
                         }
-                        // Cards need pictures; without any, the compact rows say as much.
-                        val cards = asCards && !grid && episodes.any { it in streaming }
+                        val cards = asCards && !grid
                         if (cards) items(episodes.chunked(cardColumns), key = { "cards-${it.first()}" }) { row ->
                             val shown = row.map { episode ->
                                 val info = streaming[episode]

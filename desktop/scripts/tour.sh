@@ -37,6 +37,7 @@ xdotool search --name '^Dutchman$' windowsize 412 900; shot narrow 4
 xdotool search --name '^Dutchman$' windowsize 1910 1040; sleep 2; leave
 open_result "jujutsu kaisen" 604; shot jujutsu 9; leave
 open_result "one piece" 604; shot one-piece 9; leave
+open_result "Battle Spirits Zekkai" 290; shot no-pictures 9; leave
 cut -c1-300 app.txt | head -80
 ls "$XDG_DATA_HOME/dutchman"
 kill -0 $PID || { echo "The app has closed"; exit 1; }
