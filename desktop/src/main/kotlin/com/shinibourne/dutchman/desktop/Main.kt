@@ -34,11 +34,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toOkioPath
 import java.awt.Dimension
+import java.awt.GraphicsEnvironment
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.Properties
 import javax.imageio.ImageIO
 import javax.swing.JOptionPane
+import kotlin.system.exitProcess
 
 private const val POSTER_MEMORY_BYTES = 192L * 1024 * 1024
 
@@ -57,7 +59,17 @@ fun main() {
         JOptionPane.showMessageDialog(null, "Dutchman is already open.", "Dutchman", JOptionPane.INFORMATION_MESSAGE)
         return
     }
-    setUp()
+    val system = listOf("os.name", "os.version", "os.arch", "java.version").joinToString(" ") { System.getProperty(it) }
+    PcLog.start(system, "Screen scaling ${runCatching { screenScale() }.getOrNull()}")
+    try {
+        setUp()
+    } catch (e: Throwable) {
+        PcLog.add(AppLog.Level.ERROR, "Main", "Could not start", e)
+        JOptionPane.showMessageDialog(
+            null, "Dutchman could not start: $e\n\nThe log is in ${PcLog.folder}", "Dutchman", JOptionPane.ERROR_MESSAGE
+        )
+        exitProcess(1)
+    }
     application {
         val state = rememberWindowState(size = DpSize(1280.dp, 800.dp), position = WindowPosition.PlatformDefault)
         val back = remember { BackPress() }
@@ -79,6 +91,9 @@ fun main() {
     }
 }
 
+private fun screenScale(): Double =
+    GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration.defaultTransform.scaleX
+
 /** Everything the shared code needs, before any of it runs. */
 private fun setUp() {
     System.getProperty("compose.application.resources.dir")?.let(::File)?.let { resources ->
@@ -86,22 +101,21 @@ private fun setUp() {
         // Our copy, changed so that it can live beside the torrent library (see build.gradle.kts).
         resources.resolve("skiko").takeIf { it.isDirectory }?.let { System.setProperty("skiko.library.path", it.path) }
     }
+    AppConfig.tmdbApiKey = Bundled.build.getProperty("tmdbApiKey")
+    PcLog.secrets = listOf(AppConfig.tmdbApiKey)
     AppLog.sink = PcLog::add
     AppConfig.phone = false
-    AppConfig.tmdbApiKey = Bundled.build.getProperty("tmdbApiKey")
     AppConfig.version = Bundled.build.getProperty("version")
     AppConfig.versionCode = AppConfig.version.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
     AppConfig.commit = Bundled.build.getProperty("commit")
+    AppLog.i("Main", "Dutchman ${AppConfig.version} for PC, commit ${AppConfig.commit}")
     AppConfig.buildType = "PC test"
     AppConfig.cacheDir = Folders.cache
     AppConfig.filesDir = Folders.data
     AppConfig.openAsset = Bundled::open
     AppStores.open = { name -> PreferenceDataStoreFactory.create { File(Folders.data, "$name.preferences_pb") } }
     AppStores.keywords = FileKeywordCache(File(Folders.data, "asia.properties"))
-    LogFile.write = { output ->
-        val system = listOf("os.name", "os.version", "os.arch").joinToString(" ") { System.getProperty(it) }
-        PcLog.write(output, listOf("Dutchman ${AppConfig.version} for PC", "Commit ${AppConfig.commit}", system), listOf(AppConfig.tmdbApiKey))
-    }
+    LogFile.write = PcLog::write
     FileWindows.save = { name -> withContext(Dispatchers.IO) { FilePicker.save("Save as", name) } }
     FileWindows.open = { withContext(Dispatchers.IO) { FilePicker.open("Choose a file") } }
     SingletonImageLoader.setSafe { context ->

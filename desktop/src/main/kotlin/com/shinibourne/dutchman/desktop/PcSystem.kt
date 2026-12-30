@@ -3,16 +3,13 @@ package com.shinibourne.dutchman.desktop
 import androidx.compose.ui.platform.UriHandler
 import com.shinibourne.dutchman.data.asia.KeywordCache
 import com.shinibourne.dutchman.data.logs.AppLog
-import com.shinibourne.dutchman.data.logs.LogRedactor
 import java.awt.Desktop
 import java.awt.EventQueue
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.io.IOException
-import java.io.OutputStream
 import java.net.URI
-import java.time.LocalDateTime
 import java.util.Properties
 
 /** Starts another program. The libraries that come with this app are not for it. */
@@ -70,30 +67,6 @@ internal object PcLinks : UriHandler {
             if (onWindows) Desktop.getDesktop().browse(URI(uri)) else program(listOf("xdg-open", uri)).start()
         } catch (e: Exception) {
             AppLog.w("PcLinks", "No browser opened", e)
-        }
-    }
-}
-
-/** The log of this run, for "Export logs". Also printed, for a start from a terminal. */
-internal object PcLog {
-    private const val MAX_LINES = 5_000
-    private val lines = ArrayDeque<String>()
-
-    fun add(level: AppLog.Level, tag: String, message: String, error: Throwable?) {
-        val text = "$level $tag: $message" + (error?.let { "\n" + it.stackTraceToString() } ?: "")
-        synchronized(lines) {
-            lines.addLast("${LocalDateTime.now()} $text")
-            while (lines.size > MAX_LINES) lines.removeFirst()
-        }
-        println(LogRedactor.redact(text))
-    }
-
-    fun write(output: OutputStream, header: List<String>, secrets: List<String>) {
-        val copy = synchronized(lines) { lines.toList() }
-        output.bufferedWriter().use { out ->
-            header.forEach(out::appendLine)
-            out.appendLine()
-            copy.flatMap { it.lines() }.forEach { out.appendLine(LogRedactor.redact(it, secrets)) }
         }
     }
 }

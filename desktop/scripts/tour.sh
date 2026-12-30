@@ -32,4 +32,10 @@ ls "$XDG_DATA_HOME/dutchman"
 kill -0 $PID || { echo "The app has closed"; exit 1; }
 # The build server has no graphics card, which costs one harmless error.
 if grep "Exception" app.txt | grep -v RenderException; then grep -A15 -m5 "Exception" app.txt; exit 1; fi
+echo "Taking the app down the hard way: the next start must have the report"
+kill -SEGV $PID; sleep 5
+"$APP" > app2.txt 2>&1 & PID=$!
+sleep 10; cd "$XDG_DATA_HOME/dutchman/logs"
+head -c 3000 dutchman.log
+grep -A3 "Java's report" dutchman-previous.log && grep -q SIGSEGV dutchman-previous.log || { echo "No crash report"; exit 1; }
 kill $PID
