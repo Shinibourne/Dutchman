@@ -31,7 +31,10 @@ click 600 60; shot show-more 4
 xdotool key Escape; sleep 1
 open_result() { click 1820 63; sleep 2; xdotool type --delay 60 "$1"; sleep 7; click 90 "$2"; }
 leave() { xdotool key Escape; sleep 1; xdotool key Escape; sleep 1; }
-open_result "adventure time" 290; shot adventure-time 9; click 600 60; shot adventure-time-more 4; leave
+open_result "adventure time" 290; shot adventure-time 9; click 600 60; shot adventure-time-more 4; click 485 60
+xdotool search --name '^Dutchman$' windowsize 800 1040; shot upright 4
+xdotool search --name '^Dutchman$' windowsize 412 900; shot narrow 4
+xdotool search --name '^Dutchman$' windowsize 1910 1040; sleep 2; leave
 open_result "jujutsu kaisen" 604; shot jujutsu 9; leave
 open_result "one piece" 604; shot one-piece 9; leave
 cut -c1-300 app.txt | head -80

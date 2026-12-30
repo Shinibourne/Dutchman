@@ -29,9 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.shinibourne.dutchman.AppConfig
 import com.shinibourne.dutchman.ui.image.KeepTop
 import com.shinibourne.dutchman.ui.image.PictureOrWheel
+import com.shinibourne.dutchman.ui.isBigScreen
 import com.shinibourne.dutchman.ui.isTwoPane
 import com.shinibourne.dutchman.ui.screenWidthDp
 import com.shinibourne.dutchman.ui.theme.Background
@@ -41,22 +41,28 @@ import com.shinibourne.dutchman.ui.theme.Outline
 import com.shinibourne.dutchman.ui.theme.Red
 import com.shinibourne.dutchman.ui.theme.Surface
 
-// Shows and anime on a PC: a list of episodes leaves most of a wide window empty, so there they are cards over the
-// show's artwork.
+// Shows and anime on tablets and PCs: a list of episodes leaves most of a wide screen empty, so there they are cards.
+// Phones keep the list, which shows twice as many at once.
 
-/** Where a show's page is laid out for a PC. */
 @Composable
-internal fun isWideShowPage(): Boolean = !AppConfig.phone && isTwoPane()
+internal fun showEpisodeCards(): Boolean = isBigScreen()
+
+/** The artwork behind the whole page. Upright it would be cropped to a few faces, so the picture stays at the top there. */
+@Composable
+internal fun showArtBehind(): Boolean = isTwoPane()
 
 private const val CARD_MIN_DP = 250
 
 /** Behind a chip that is not selected: solid enough to read over the artwork. */
 @Composable
-internal fun idleChip(): Color = if (isWideShowPage()) Background.copy(alpha = 0.75f) else Color.Transparent
+internal fun idleChip(): Color = if (showArtBehind()) Background.copy(alpha = 0.75f) else Color.Transparent
 
-/** As many cards as fit beside the details. */
+/** As many cards as fit, beside the details where those have their own side. */
 @Composable
-internal fun episodeCardColumns(): Int = ((screenWidthDp() - DETAILS_WIDTH_DP - 40) / CARD_MIN_DP).coerceAtLeast(2)
+internal fun episodeCardColumns(): Int {
+    val details = if (isTwoPane()) DETAILS_WIDTH_DP else 0
+    return ((screenWidthDp() - details - 40) / CARD_MIN_DP).coerceAtLeast(2)
+}
 
 internal class EpisodeCard(
     val number: Int,

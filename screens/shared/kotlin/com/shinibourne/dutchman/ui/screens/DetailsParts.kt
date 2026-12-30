@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -131,6 +132,20 @@ internal fun DetailsPanes(twoPane: Boolean, header: @Composable () -> Unit, cont
             ) { header() }
         }
         content(Modifier.weight(1f).fillMaxHeight().then(if (twoPane) Modifier.statusBarsPadding() else Modifier))
+    }
+}
+
+/**
+ * In one pane the header is the list's first item, in two it isn't. A list holds on to the item at its top, so going from
+ * two to one would leave the header out of sight above it.
+ */
+@Composable
+internal fun ShowHeaderAgain(list: LazyListState, twoPane: Boolean) {
+    var before by remember { mutableStateOf(twoPane) }
+    LaunchedEffect(twoPane) {
+        val merged = before && !twoPane
+        before = twoPane
+        if (merged && list.firstVisibleItemIndex <= 1 && list.firstVisibleItemScrollOffset == 0) list.scrollToItem(0)
     }
 }
 

@@ -89,9 +89,11 @@ fun TvDetailScreen(
     onSourcesRequestHandled: () -> Unit = {}
 ) {
     val twoPane = isTwoPane()
-    val wide = isWideShowPage()
+    val asCards = showEpisodeCards()
+    val artBehind = showArtBehind()
     val cardColumns = episodeCardColumns()
     val listState = rememberLazyListState()
+    ShowHeaderAgain(listState, twoPane)
     val detailState by viewModel.detailState.collectAsState()
     val selectedSeason by viewModel.selectedSeason.collectAsState()
     val selectedEpisode by viewModel.selectedEpisode.collectAsState()
@@ -216,7 +218,7 @@ fun TvDetailScreen(
                         overview = tvShow.overview,
                         playLabel = (if (resuming) "Resume " else "Play ") +
                             "S${next.first} · E${next.second}",
-                        overArt = wide,
+                        overArt = artBehind,
                         onPlay = { play() },
                         stashed = LibraryLogic.isStashed(stash, LibraryKind.TV, viewModel.tvId),
                         onToggleStash = {
@@ -230,7 +232,7 @@ fun TvDetailScreen(
                     )
                 }
 
-                if (wide) ArtBehind(ImageUrls.tmdbBackdrop(tvShow.backdropPath, screenWidthDp()))
+                if (artBehind) ArtBehind(ImageUrls.tmdbBackdrop(tvShow.backdropPath, screenWidthDp()))
                 DetailsPanes(twoPane, header) { pane ->
                     LazyColumn(
                         state = listState,
@@ -287,7 +289,7 @@ fun TvDetailScreen(
                             }
                         }
                         val shown = pages.getOrNull(shownPage).orEmpty()
-                        if (tab == DetailTab.EPISODES && wide) items(
+                        if (tab == DetailTab.EPISODES && asCards) items(
                             shown.chunked(cardColumns),
                             key = { "cards-$selectedSeason-${it.first().episodeNumber}" }
                         ) { row ->
@@ -307,7 +309,7 @@ fun TvDetailScreen(
                             }
                             EpisodeCardRow(cards, cardColumns) { openSources(selectedSeason, it) }
                         }
-                        if (tab == DetailTab.EPISODES && !wide) items(
+                        if (tab == DetailTab.EPISODES && !asCards) items(
                             shown,
                             key = { "episode-$selectedSeason-${it.episodeNumber}" }
                         ) { episode ->
