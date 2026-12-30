@@ -172,6 +172,8 @@ fun AnimeDetailScreen(
     onSourcesRequestHandled: () -> Unit = {}
 ) {
     val twoPane = isTwoPane()
+    val wide = isWideShowPage()
+    val cardColumns = episodeCardColumns()
     val columns = if (isBigScreen() || isLowScreen()) EpisodeList.GRID_COLUMNS_WIDE else EpisodeList.GRID_COLUMNS
     val listState = rememberLazyListState()
     val detail by viewModel.detail.collectAsState()
@@ -255,6 +257,7 @@ fun AnimeDetailScreen(
                 val ranges = AnimeDetails.ranges(count)
                 val shownPage = page.coerceIn(0, (ranges.size - 1).coerceAtLeast(0))
 
+                val wideShow = wide && !anime.isMovie
                 val header: @Composable () -> Unit = {
                     DetailsHeader(
                         title = anime.title,
@@ -266,6 +269,7 @@ fun AnimeDetailScreen(
                         playLabel = action.label,
                         playEnabled = action !is AnimeAction.NotAired,
                         note = nextAiring(anime),
+                        overArt = wideShow,
                         onPlay = { play() },
                         stashed = LibraryLogic.isStashed(stash, LibraryKind.ANIME, anime.id),
                         onToggleStash = {
@@ -276,6 +280,7 @@ fun AnimeDetailScreen(
                     )
                 }
 
+                if (wideShow) ArtBehind(anime.banner ?: anime.coverXl ?: anime.cover)
                 DetailsPanes(twoPane, header) { pane ->
                     LazyColumn(
                         state = listState,
@@ -312,7 +317,24 @@ fun AnimeDetailScreen(
                                 EpisodeGridRow(row, columns, current, watched, resumes) { openSources(it) }
                             }
                         }
-                        if (!grid) items(episodes, key = { "episode-$it" }) { episode ->
+                        // Cards need pictures; without any, the compact rows say as much.
+                        val cards = wideShow && !grid && episodes.any { it in streaming }
+                        if (cards) items(episodes.chunked(cardColumns), key = { "cards-${it.first()}" }) { row ->
+                            val shown = row.map { episode ->
+                                val info = streaming[episode]
+                                EpisodeCard(
+                                    number = episode,
+                                    name = info?.title,
+                                    picture = info?.thumbnail,
+                                    progress = resumes[episode]?.takeIf { it.durationMs > 0 }
+                                        ?.let { (it.positionMs.toFloat() / it.durationMs).coerceIn(0f, 1f) },
+                                    current = episode == current,
+                                    watched = episode == watched
+                                )
+                            }
+                            EpisodeCardRow(shown, cardColumns) { openSources(it) }
+                        }
+                        if (!grid && !cards) items(episodes, key = { "episode-$it" }) { episode ->
                             AnimeEpisodeRow(
                                 episode = episode,
                                 info = streaming[episode],

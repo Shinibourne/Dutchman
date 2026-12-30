@@ -110,6 +110,9 @@ fun DetailsTopBar(title: String?, scrolled: Boolean, onBackClick: () -> Unit) {
 @Composable
 private fun backdropHeight(): Dp = if (isBigScreen() && !isTwoPane()) 340.dp else 250.dp
 
+/** The left side of a page in two. */
+internal const val DETAILS_WIDTH_DP = 440
+
 /**
  * A details page: [header] above [content] in one scrolling page, or on wide screens to the left of it, each scrolling
  * on its own. With one pane [content] shows the header itself, so that it scrolls with the rest.
@@ -120,7 +123,7 @@ internal fun DetailsPanes(twoPane: Boolean, header: @Composable () -> Unit, cont
         if (twoPane) {
             Column(
                 Modifier
-                    .width(440.dp)
+                    .width(DETAILS_WIDTH_DP.dp)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
@@ -169,11 +172,13 @@ fun DetailsHeader(
     onToggleStash: (() -> Unit)? = null,
     playEnabled: Boolean = true,
     /** A short gold line under the meta row. */
-    note: String? = null
+    note: String? = null,
+    /** The picture is behind the whole page (see [ArtBehind]), and there is room for the whole overview. */
+    overArt: Boolean = false
 ) {
     val backdropHeight = backdropHeight()
     Box(modifier = Modifier.fillMaxWidth()) {
-        Box(
+        if (!overArt) Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(backdropHeight)
@@ -210,7 +215,7 @@ fun DetailsHeader(
                 Text(meta, fontSize = 12.sp, color = Muted)
             }
             note?.let { Text(it, fontSize = 12.sp, color = Gold) }
-            if (!overview.isNullOrBlank()) Overview(overview)
+            if (!overview.isNullOrBlank()) Overview(overview, if (overArt) 10 else 3)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = onPlay,
@@ -232,7 +237,7 @@ fun DetailsHeader(
 }
 
 @Composable
-private fun Overview(text: String) {
+private fun Overview(text: String, lines: Int) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var truncated by rememberSaveable { mutableStateOf(false) }
     Column {
@@ -242,7 +247,7 @@ private fun Overview(text: String) {
             fontSize = 14.sp,
             lineHeight = 21.sp,
             color = Color(0xFFC9C1B0),
-            maxLines = if (expanded) Int.MAX_VALUE else 3,
+            maxLines = if (expanded) Int.MAX_VALUE else lines,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) truncated = it.hasVisualOverflow }
         )
