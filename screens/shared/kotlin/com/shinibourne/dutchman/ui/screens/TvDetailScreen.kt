@@ -89,7 +89,11 @@ fun TvDetailScreen(
     onSourcesRequestHandled: () -> Unit = {}
 ) {
     val twoPane = isTwoPane()
+    val asCards = showEpisodeCards()
+    val artBehind = showArtBehind()
+    val cardColumns = episodeCardColumns()
     val listState = rememberLazyListState()
+    ShowHeaderAgain(listState, twoPane)
     val detailState by viewModel.detailState.collectAsState()
     val selectedSeason by viewModel.selectedSeason.collectAsState()
     val selectedEpisode by viewModel.selectedEpisode.collectAsState()
@@ -214,6 +218,7 @@ fun TvDetailScreen(
                         overview = tvShow.overview,
                         playLabel = (if (resuming) "Resume " else "Play ") +
                             "S${next.first} · E${next.second}",
+                        overArt = artBehind,
                         onPlay = { play() },
                         stashed = LibraryLogic.isStashed(stash, LibraryKind.TV, viewModel.tvId),
                         onToggleStash = {
@@ -227,6 +232,7 @@ fun TvDetailScreen(
                     )
                 }
 
+                if (artBehind) ArtBehind(ImageUrls.tmdbBackdrop(tvShow.backdropPath, screenWidthDp()))
                 DetailsPanes(twoPane, header) { pane ->
                     LazyColumn(
                         state = listState,
@@ -250,7 +256,7 @@ fun TvDetailScreen(
                                     PillChip(
                                         label = "Season $season",
                                         onClick = { viewModel.setSeason(season) },
-                                        background = if (selected) Gold else Color.Transparent,
+                                        background = if (selected) Gold else idleChip(),
                                         content = if (selected) OnGold else Color(0xFFC9C1B0),
                                         border = if (selected) Gold else Outline,
                                         height = 36
@@ -282,8 +288,29 @@ fun TvDetailScreen(
                                 ) { openSources(selectedSeason, it) }
                             }
                         }
-                        if (tab == DetailTab.EPISODES) items(
-                            pages.getOrNull(shownPage).orEmpty(),
+                        val shown = pages.getOrNull(shownPage).orEmpty()
+                        if (tab == DetailTab.EPISODES && asCards) items(
+                            shown.chunked(cardColumns),
+                            key = { "cards-$selectedSeason-${it.first().episodeNumber}" }
+                        ) { row ->
+                            val cards = row.map { episode ->
+                                val at = selectedSeason to episode.episodeNumber
+                                EpisodeCard(
+                                    number = episode.episodeNumber,
+                                    name = EpisodeList.name(episode.episodeNumber, episode.name),
+                                    length = DetailsMeta.runtime(episode.runtime),
+                                    overview = episode.overview,
+                                    picture = episode.stillPath?.let { "$TMDB_STILL_BASE_URL$it" },
+                                    progress = resumes[at]?.takeIf { it.durationMs > 0 }
+                                        ?.let { (it.positionMs.toFloat() / it.durationMs).coerceIn(0f, 1f) },
+                                    current = at == (upNext ?: resumeAt),
+                                    upcoming = EpisodeList.upcoming(episode, newestSeason, today)?.let(::upcomingText)
+                                )
+                            }
+                            EpisodeCardRow(cards, cardColumns) { openSources(selectedSeason, it) }
+                        }
+                        if (tab == DetailTab.EPISODES && !asCards) items(
+                            shown,
                             key = { "episode-$selectedSeason-${it.episodeNumber}" }
                         ) { episode ->
                             val at = selectedSeason to episode.episodeNumber
@@ -386,13 +413,14 @@ private fun EpisodeRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            when (upcoming) {
-                is EpisodeList.Upcoming.On -> Text("Out ${shortDate(upcoming.date)}", fontSize = 12.sp, color = Gold)
-                EpisodeList.Upcoming.NoDate -> Text("Not out yet", fontSize = 12.sp, color = Gold)
-                null -> {}
-            }
+            upcoming?.let { Text(upcomingText(it), fontSize = 12.sp, color = Gold) }
         }
     }
+}
+
+private fun upcomingText(upcoming: EpisodeList.Upcoming): String = when (upcoming) {
+    is EpisodeList.Upcoming.On -> "Out ${shortDate(upcoming.date)}"
+    EpisodeList.Upcoming.NoDate -> "Not out yet"
 }
 
 /** "5 Jan 2027" in the phone's own style; the date as it is when it can't be read. */

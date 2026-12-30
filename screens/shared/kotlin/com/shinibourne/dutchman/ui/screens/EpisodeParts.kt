@@ -66,7 +66,7 @@ internal fun EpisodeRangeRow(ranges: List<IntRange>, shown: Int, onPick: (Int) -
             PillChip(
                 label = "Go to…",
                 onClick = { asking = true },
-                background = Color.Transparent,
+                background = idleChip(),
                 content = Gold,
                 border = Gold.copy(alpha = 0.5f),
                 height = 36
@@ -77,7 +77,7 @@ internal fun EpisodeRangeRow(ranges: List<IntRange>, shown: Int, onPick: (Int) -
             PillChip(
                 label = "${range.first}–${range.last}",
                 onClick = { onPick(index) },
-                background = if (chosen) Gold else Color.Transparent,
+                background = if (chosen) Gold else idleChip(),
                 content = if (chosen) OnGold else Color(0xFFC9C1B0),
                 border = if (chosen) Gold else Outline,
                 height = 36

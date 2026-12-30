@@ -3,13 +3,13 @@
 APP=$1
 (sudo apt-get update -q; sudo apt-get install -yq xvfb xdotool openbox imagemagick) >/dev/null 2>&1
 export DISPLAY=:9 XDG_DATA_HOME=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d)
-Xvfb :9 -screen 0 1400x900x24 >/dev/null 2>&1 &
+Xvfb :9 -screen 0 1920x1080x24 >/dev/null 2>&1 &
 sleep 1; openbox >/dev/null 2>&1 &
 sleep 1; "$APP" > app.txt 2>&1 &
 PID=$!
 shot() {
   sleep "$2"
-  import -window root shot.png && convert shot.png -resize 1000x -quality 45 shot.jpg
+  import -window root shot.png && convert shot.png -resize 1400x -quality 55 shot.jpg
   echo "SHOT $1 $(base64 -w0 shot.jpg)"
 }
 click() { xdotool mousemove "$1" "$2" click 1; }
@@ -25,8 +25,19 @@ click 190 411; shot sources 20
 xdotool key Escape; shot sheet-closed 2
 xdotool click 8; shot mouse-back-home 2
 click 1194 63; sleep 2; xdotool type --delay 60 "black sails"; shot search 6
-xdotool key Escape; sleep 1; click 1242 63; shot settings 3
-xdotool mousemove 640 500 click --repeat 20 5; shot settings-end 2
+xdotool key Escape; sleep 1; click 60 205; sleep 6; click 170 640; shot show-small 9
+xdotool search --name '^Dutchman$' windowsize 1910 1040; shot show 4
+click 600 60; shot show-more 4
+xdotool key Escape; sleep 1
+open_result() { click 1820 63; sleep 2; xdotool type --delay 60 "$1"; sleep 7; click 90 "$2"; }
+leave() { xdotool key Escape; sleep 1; xdotool key Escape; sleep 1; }
+open_result "adventure time" 290; shot adventure-time 9; click 600 60; shot adventure-time-more 4; click 485 60
+xdotool search --name '^Dutchman$' windowsize 800 1040; shot upright 4
+xdotool search --name '^Dutchman$' windowsize 412 900; shot narrow 4
+xdotool search --name '^Dutchman$' windowsize 1910 1040; sleep 2; leave
+open_result "jujutsu kaisen" 604; shot jujutsu 9; leave
+open_result "one piece" 604; shot one-piece 9; leave
+open_result "Battle Spirits Zekkai" 290; shot no-pictures 9; leave
 cut -c1-300 app.txt | head -80
 ls "$XDG_DATA_HOME/dutchman"
 kill -0 $PID || { echo "The app has closed"; exit 1; }
