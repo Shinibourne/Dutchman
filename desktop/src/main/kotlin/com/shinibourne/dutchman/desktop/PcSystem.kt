@@ -13,7 +13,7 @@ import java.net.URI
 import java.util.Properties
 
 /** Starts another program. The libraries that come with this app are not for it. */
-private fun program(command: List<String>): ProcessBuilder =
+internal fun program(command: List<String>): ProcessBuilder =
     ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).apply { environment().remove("LD_LIBRARY_PATH") }
 
 /**

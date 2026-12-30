@@ -35,7 +35,10 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
-      - run: chmod +x gradlew && ./gradlew :desktop:createDistributable
+      - run: chmod +x gradlew && ./gradlew :desktop:test :desktop:copyTorrentNatives
+      - name: Get VLC
+        run: docker run --rm -v "$PWD:/w" -w /w debian:bookworm desktop/scripts/vlc-linux.sh /w/desktop/build/appResources/linux-x64/vlc
+      - run: ./gradlew :desktop:createDistributable
       - name: Open it and take pictures
         run: desktop/scripts/tour.sh desktop/build/compose/binaries/main/app/Dutchman/bin/Dutchman
       # A tar keeps the program runnable; the artifact zip would not.
@@ -59,14 +62,26 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
+      - run: ./gradlew :desktop:copyTorrentNatives
+      - name: Get VLC
+        run: |
+          V=3.0.21
+          curl -sSfL -o vlc.zip "https://download.videolan.org/pub/videolan/vlc/$V/win64/vlc-$V-win64.zip"
+          curl -sSfL "https://download.videolan.org/pub/videolan/vlc/$V/win64/vlc-$V-win64.zip.sha256" | awk '{print $1"  vlc.zip"}' | sha256sum -c -
+          7z x -y vlc.zip >/dev/null
+          OUT=desktop/build/appResources/windows-x64/vlc; mkdir -p $OUT
+          cp vlc-$V/libvlc.dll vlc-$V/libvlccore.dll $OUT/
+          cp -r vlc-$V/plugins $OUT/plugins
+          rm -rf $OUT/plugins/{gui,visualization,services_discovery,stream_out,control,lua}
       - run: ./gradlew :desktop:createDistributable
       - name: Check that it starts and stays open
         run: |
-          desktop/build/compose/binaries/main/app/Dutchman/Dutchman.exe > run.txt 2>&1 & 
+          desktop/build/compose/binaries/main/app/Dutchman/Dutchman.exe "$(cygpath -w "$PWD/app/src/main/assets/warmup.mkv")" > run.txt 2>&1 & 
           sleep 25; cut -c1-240 run.txt | head -60
           tasklist | grep -i dutchman.exe
           cat "$APPDATA/Dutchman/logs/dutchman.log"
           taskkill //F //IM Dutchman.exe
+          grep -q "First picture" "$APPDATA/Dutchman/logs/dutchman.log"
           if grep -A15 -m3 "Exception" run.txt; then exit 1; fi
       - uses: actions/upload-artifact@v7
         with:

@@ -10,23 +10,14 @@ import android.os.SystemClock
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import com.shinibourne.dutchman.data.settings.LanguagePrefs
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
 import com.shinibourne.dutchman.data.cast.CastDevice
 import com.shinibourne.dutchman.data.cast.CastSession
 import com.shinibourne.dutchman.data.cast.CastText
@@ -53,7 +44,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,10 +60,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.shinibourne.dutchman.data.playback.AutoplayPolicy
-import com.shinibourne.dutchman.data.playback.NextButtonPolicy
 import com.shinibourne.dutchman.data.playback.GeneralTrackPolicy
 import com.shinibourne.dutchman.data.playback.TrackMemory
-import com.shinibourne.dutchman.data.playback.NextButtonState
 import com.shinibourne.dutchman.data.playback.NextEpisode
 import com.shinibourne.dutchman.data.playback.PlaybackItem
 import com.shinibourne.dutchman.data.playback.ResumeEntry
@@ -96,10 +84,11 @@ import com.shinibourne.dutchman.ui.player.PlayerTitles
 import com.shinibourne.dutchman.ui.player.TransferPills
 import com.shinibourne.dutchman.ui.player.otherBackend
 import com.shinibourne.dutchman.ui.player.VlcWarmUp
+import com.shinibourne.dutchman.ui.player.NextEpisodeButton
+import com.shinibourne.dutchman.ui.player.UpNextCard
 import com.shinibourne.dutchman.ui.player.SessionBackendMemory
 import com.shinibourne.dutchman.ui.player.VlcBackend
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 private const val COMPATIBILITY_PLAYER_TOAST = "Switched to compatibility player"
@@ -711,91 +700,6 @@ fun PlayerScreen(
                 }
             }
         )
-    }
-}
-
-/** "Up next · S1 · E6 · Playing in 5", counting down to [onPlayNow]; Cancel keeps the player where it is. */
-@Composable
-private fun UpNextCard(
-    next: NextEpisode,
-    modifier: Modifier,
-    onPlayNow: () -> Unit,
-    onCancel: () -> Unit
-) {
-    val playNow by rememberUpdatedState(onPlayNow)
-    var remaining by remember(next) { mutableIntStateOf(AutoplayPolicy.COUNTDOWN_SECONDS) }
-    LaunchedEffect(next) {
-        while (remaining > 0) {
-            delay(1_000)
-            remaining--
-        }
-        playNow()
-    }
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = "UP NEXT",
-            color = MaterialTheme.colorScheme.primary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.5.sp
-        )
-        Text(
-            text = next.label,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Playing in $remaining",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.sp
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = onPlayNow,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                )
-            ) { Text("Play now ▶") }
-            OutlinedButton(onClick = onCancel) {
-                Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-    }
-}
-
-/** "Next: S1 · E6 ▶", shown near the end of the episode and hidden again by a seek back. */
-@Composable
-private fun NextEpisodeButton(
-    backend: PlaybackBackend,
-    next: NextEpisode,
-    modifier: Modifier,
-    onClick: () -> Unit
-) {
-    var state by remember(backend) { mutableStateOf(NextButtonState()) }
-    LaunchedEffect(backend) {
-        combine(backend.position, backend.duration) { position, duration -> position to duration }
-            .collect { (position, duration) -> state = NextButtonPolicy.update(state, position, duration) }
-    }
-    if (state.visible) {
-        Button(
-            onClick = onClick,
-            modifier = modifier,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary
-            )
-        ) {
-            Text("Next: ${next.label} ▶")
-        }
     }
 }
 
