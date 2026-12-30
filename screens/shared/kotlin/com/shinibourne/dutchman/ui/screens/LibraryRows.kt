@@ -1,7 +1,7 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.SideRow
 import com.shinibourne.dutchman.ui.BackHandler
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -98,7 +97,7 @@ fun StashGrid(stash: List<StashEntry>?, onOpen: (StashEntry) -> Unit, onBack: ()
 private fun LibrarySection(list: LibraryList, onSeeAll: () -> Unit, content: LazyListScope.() -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         RowHeader(list.label, onSeeAll)
-        LazyRow(
+        SideRow(
             contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             content = content
@@ -114,7 +113,7 @@ private fun <T> LibraryGrid(
     content: LazyGridScope.(List<T>) -> Unit
 ) {
     BackHandler(onBack = onBack)
-    val state = rememberLazyGridState()
+    val state = rememberSteadyGridState()
     Column(modifier = Modifier.fillMaxSize()) {
         GridHeader(list.label, onBack)
         // Drawn only once the entries are there: an empty grid would lose the scroll position on the way back.

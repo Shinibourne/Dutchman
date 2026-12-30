@@ -16,3 +16,4 @@ local.properties
 *.pem
 /core/build
 /screens/*/build
+/desktop/build

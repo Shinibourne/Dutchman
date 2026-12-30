@@ -1,10 +1,9 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.sideScroll
 import androidx.lifecycle.createSavedStateHandle
 import com.shinibourne.dutchman.ui.tileSize
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -161,7 +160,7 @@ fun SearchScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f).sideScroll(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SearchFilter.entries.forEach { filter ->

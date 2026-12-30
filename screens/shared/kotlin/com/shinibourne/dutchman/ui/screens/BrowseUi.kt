@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.SideRow
 import com.shinibourne.dutchman.ui.tileSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +14,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.shinibourne.dutchman.ui.image.PrefetchPosters
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -117,7 +116,7 @@ internal fun SelectedFilters(filters: BrowseFilters, onChange: (BrowseFilters) -
         filters.decade?.let { add(it.label to filters.copy(decade = null)) }
         if (filters.sort != BrowseSort.POPULAR) add(filters.sort.label to filters.copy(sort = BrowseSort.POPULAR))
     }
-    LazyRow(
+    SideRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -139,7 +138,7 @@ internal fun SelectedFilters(filters: BrowseFilters, onChange: (BrowseFilters) -
 internal fun GenreRow(names: List<String>, onClick: (String) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text("Browse by genre", style = sectionTitleStyle(), modifier = Modifier.padding(horizontal = 16.dp))
-        LazyRow(
+        SideRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -150,7 +149,7 @@ internal fun GenreRow(names: List<String>, onClick: (String) -> Unit) {
 
 @Composable
 internal fun BrowseGrid(browse: BrowseState, onLoadMore: () -> Unit, onOpen: (SearchHit) -> Unit) {
-    val state = rememberLazyGridState()
+    val state = rememberSteadyGridState()
     val count = browse.items.size
     val nearEnd by remember(count) {
         derivedStateOf { isNearEnd(state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1, count) }

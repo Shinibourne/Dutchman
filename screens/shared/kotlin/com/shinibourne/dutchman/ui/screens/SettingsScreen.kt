@@ -91,7 +91,7 @@ private val PlayerChoices = listOf(
 
 /** "Captain's quarters". Only rows that work today. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: SettingsViewModel = viewModel()) {
+fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: SettingsViewModel = viewModel { SettingsViewModel() }) {
     val quality by viewModel.preferredQuality.collectAsState()
     val languages by viewModel.languages.collectAsState()
     val warnOnMobileData by viewModel.warnOnMobileData.collectAsState()
@@ -131,8 +131,10 @@ fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: Settin
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Section("Playback") {
-                PlayerModePicker(selected = playerMode, onSelect = viewModel::setPlayerMode)
-                RowDivider()
+                if (AppConfig.phone) {
+                    PlayerModePicker(selected = playerMode, onSelect = viewModel::setPlayerMode)
+                    RowDivider()
+                }
                 ToggleRow(
                     title = "Autoplay next episode",
                     detail = "Starts the next episode 5 seconds after one ends.",
@@ -153,14 +155,16 @@ fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: Settin
                     value = languages.subtitle.label,
                     onClick = { picker = Picker.SUBTITLES }
                 )
-                Note("Applies to the next playback. While casting, use your TV remote.")
-                RowDivider()
-                ToggleRow(
-                    title = "Warn on mobile data",
-                    detail = "Asks before streaming without Wi-Fi.",
-                    checked = warnOnMobileData,
-                    onCheckedChange = viewModel::setWarnOnMobileData
-                )
+                Note("Applies to the next playback." + if (AppConfig.phone) " While casting, use your TV remote." else "")
+                if (AppConfig.phone) {
+                    RowDivider()
+                    ToggleRow(
+                        title = "Warn on mobile data",
+                        detail = "Asks before streaming without Wi-Fi.",
+                        checked = warnOnMobileData,
+                        onCheckedChange = viewModel::setWarnOnMobileData
+                    )
+                }
             }
 
             Section("Debrid") { DebridSettings() }

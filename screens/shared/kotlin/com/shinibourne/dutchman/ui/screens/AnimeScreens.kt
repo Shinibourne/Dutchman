@@ -74,7 +74,7 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun AnimeTab(onAnimeClick: (Int) -> Unit, onPlay: (Int) -> Unit, viewModel: AnimeHomeViewModel = viewModel()) {
+fun AnimeTab(onAnimeClick: (Int) -> Unit, onPlay: (Int) -> Unit, viewModel: AnimeHomeViewModel = viewModel { AnimeHomeViewModel() }) {
     val home by viewModel.home.collectAsState()
     val rows by viewModel.rows.collectAsState()
     var seeAll by rememberSaveable { mutableStateOf<AnimeRowKind?>(null) }

@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.screens
 
+import com.shinibourne.dutchman.ui.SideRow
 import com.shinibourne.dutchman.ui.BackHandler
 import com.shinibourne.dutchman.ui.tileSize
 import androidx.compose.foundation.background
@@ -24,12 +25,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -102,7 +101,7 @@ fun PosterRowSection(
         if (row.posters.isEmpty() && !row.loading && row.error == null) {
             Text("Nothing found.", modifier = Modifier.padding(horizontal = 16.dp))
         }
-        LazyRow(
+        SideRow(
             state = state,
             contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -125,7 +124,7 @@ fun PosterGrid(
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
-    val state = rememberLazyGridState()
+    val state = rememberSteadyGridState()
     LoadMoreEffect(row, { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }, onLoadMore)
     PrefetchPosters(row.posters.map { it.imageUrl }) { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
     Column(modifier = Modifier.fillMaxSize()) {
