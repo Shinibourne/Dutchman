@@ -114,7 +114,10 @@ jobs:
           sleep 25; cut -c1-240 run.txt | head -60
           tasklist | grep -i dutchman.exe
           cat "$APPDATA/Dutchman/logs/dutchman.log"
-          taskkill //F //IM Dutchman.exe
+          # Asked to close while it plays, it must be gone.
+          taskkill //IM Dutchman.exe; sleep 8
+          if tasklist | grep -i dutchman.exe; then echo "::error::It stayed open after closing"; exit 1; fi
+          if grep -A200 "Did not close" "$APPDATA/Dutchman/logs/dutchman.log"; then exit 1; fi
           grep -q "First picture" "$APPDATA/Dutchman/logs/dutchman.log"
           if grep -A15 -m3 "Exception" run.txt; then exit 1; fi
       - name: Uninstall it

@@ -12,6 +12,13 @@ shot() {
   import -window root shot.png && convert shot.png -resize 1400x -quality 55 shot.jpg
   echo "SHOT $1 $(base64 -w0 shot.jpg)"
 }
+# Closes the window as a viewer would: the app must then be gone, by itself.
+close() {
+  xdotool search --name '^Dutchman$' windowclose
+  for _ in $(seq 1 40); do kill -0 $PID 2>/dev/null || break; sleep 0.1; done
+  if kill -0 $PID 2>/dev/null; then sleep 3; cut -c1-200 "$XDG_DATA_HOME/dutchman/logs/dutchman.log" | grep -A400 "Did not close"; echo "::error::It stayed open after closing"; exit 1; fi
+  echo "Closed"
+}
 click() { xdotool mousemove "$1" "$2"; sleep 0.6; xdotool click 1; }
 sleep 15; xdotool search --name '^Dutchman$' windowmove 0 0
 shot home 5
@@ -41,8 +48,7 @@ ls "$XDG_DATA_HOME/dutchman"
 kill -0 $PID || { echo "The app has closed"; exit 1; }
 # The build server has no graphics card, which costs one harmless error.
 if grep "Exception" app.txt | grep -v RenderException; then grep -A15 -m5 "Exception" app.txt; exit 1; fi
-xdotool search --name '^Dutchman$' windowclose; sleep 4
-kill $PID 2>/dev/null
+close
 
 echo "A file of our own, with styled subtitles"
 for P in "$(dirname "$APP")"/../lib/app/resources/vlc/vlc/plugins/{codec/libass_plugin.so,text_renderer/libfreetype_plugin.so,video_chroma/libswscale_plugin.so,spu/*.so}; do echo "PLUGIN $(basename $P) $(ldd $P | grep "not found" | tr "\n" " ")"; done
@@ -80,7 +86,7 @@ click 760 440; shot resumed 8
 xdotool key Escape; sleep 2
 grep -v 'ALSA lib' app3.txt | cut -c1-300 | head -120
 if grep "Exception" app3.txt | grep -v RenderException; then exit 1; fi
-kill $PID; sleep 2
+close
 "$APP" > app.txt 2>&1 & PID=$!; sleep 15
 xdotool search --name '^Dutchman$' windowmove 0 0; sleep 1; xdotool mousemove 170 640; shot remove-cross 2
 xdotool click 3; shot remove-menu 2; xdotool key Escape; sleep 1
