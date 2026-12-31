@@ -142,3 +142,7 @@ compose.desktop {
         }
     }
 }
+
+tasks.withType<Test>().configureEach {
+    testLogging { events("passed", "skipped", "failed") }
+}
