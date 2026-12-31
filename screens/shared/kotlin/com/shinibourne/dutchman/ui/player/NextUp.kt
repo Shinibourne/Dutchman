@@ -39,7 +39,9 @@ fun UpNextCard(
     next: NextEpisode,
     modifier: Modifier,
     onPlayNow: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    /** In the small floating window there is only room for the countdown. */
+    small: Boolean = false
 ) {
     val playNow by rememberUpdatedState(onPlayNow)
     var remaining by remember(next) { mutableIntStateOf(AutoplayPolicy.COUNTDOWN_SECONDS) }
@@ -49,6 +51,18 @@ fun UpNextCard(
             remaining--
         }
         playNow()
+    }
+    if (small) {
+        Text(
+            text = "Next in $remaining",
+            modifier = modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 12.sp
+        )
+        return
     }
     Column(
         modifier = modifier

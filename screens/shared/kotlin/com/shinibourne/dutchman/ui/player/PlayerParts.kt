@@ -150,6 +150,15 @@ fun SubtitlesGlyph() {
     }
 }
 
+/** A screen with a small one in its corner. */
+@Composable
+fun PipGlyph() = Glyph(22.dp) { u ->
+    drawRoundRect(
+        Parchment, Offset(2.5f * u, 5f * u), Size(19f * u, 14f * u), CornerRadius(1.5f * u), style = strokeStyle(1.8f * u)
+    )
+    drawRoundRect(Parchment, Offset(11.5f * u, 11.5f * u), Size(7.5f * u, 5f * u), CornerRadius(1f * u))
+}
+
 /** The usual "cast" icon: a screen with three signal arcs in its bottom-left corner. */
 @Composable
 fun CastGlyph(color: Color) {

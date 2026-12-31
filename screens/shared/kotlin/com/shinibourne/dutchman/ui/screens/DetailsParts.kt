@@ -1,5 +1,10 @@
 package com.shinibourne.dutchman.ui.screens
 
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.PaddingValues
 import com.shinibourne.dutchman.ui.image.KeepTop
 import com.shinibourne.dutchman.ui.isTwoPane
 import com.shinibourne.dutchman.ui.isBigScreen
@@ -236,6 +241,7 @@ fun DetailsHeader(
                     onClick = onPlay,
                     enabled = playEnabled,
                     modifier = Modifier.weight(1f, fill = false).widthIn(max = 360.dp).fillMaxWidth().height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.secondary,
                         contentColor = MaterialTheme.colorScheme.onSecondary
@@ -243,7 +249,15 @@ fun DetailsHeader(
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(playLabel, fontWeight = FontWeight.SemiBold)
+                    val label = LocalTextStyle.current
+                    // "Resume Episode 243 · 1:00:53" on a narrow phone: smaller letters, never a second line.
+                    BasicText(
+                        playLabel,
+                        style = label.copy(color = LocalContentColor.current, fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = label.fontSize)
+                    )
                 }
                 if (onToggleStash != null) BookmarkButton(stashed, onToggleStash)
             }

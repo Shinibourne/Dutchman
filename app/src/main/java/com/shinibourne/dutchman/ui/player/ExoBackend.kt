@@ -74,6 +74,10 @@ class ExoBackend(
     private val exo: ExoPlayer = buildPlayer(context)
 
     override val playRequested: Boolean get() = !released && exo.playWhenReady
+    override val videoRatio: Float?
+        get() = if (released) null else exo.videoSize.let {
+            if (it.width > 0 && it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else null
+        }
 
     init {
         exo.addListener(object : Player.Listener {
