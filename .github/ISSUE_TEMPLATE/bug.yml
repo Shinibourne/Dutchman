@@ -17,14 +17,14 @@ body:
     attributes:
       label: Dutchman version
       description: Settings > Version
-      placeholder: 1.0.0
+      placeholder: 1.3.0
     validations:
       required: true
   - type: input
     id: phone
     attributes:
-      label: Phone and Android version
-      placeholder: Redmi 15C, Android 16
+      label: Device and system
+      placeholder: Redmi 15C with Android 16, or a PC with Windows 11
     validations:
       required: true
   - type: input
