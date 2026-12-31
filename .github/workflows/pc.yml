@@ -1,8 +1,13 @@
 name: PC build
 
-# The PC app for Linux and Windows, one download each.
+# The PC app for Linux and Windows, one file each. release.yml uses it too.
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      build-type:
+        type: string
+        required: true
   pull_request:
     branches: [ "main" ]
     paths:
@@ -23,6 +28,7 @@ permissions:
 
 env:
   TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+  PC_BUILD_TYPE: ${{ inputs.build-type || 'PC test' }}
 
 jobs:
   linux:
@@ -44,14 +50,21 @@ jobs:
       - name: Get VLC
         run: docker run --rm -v "$PWD:/w" -w /w debian:bookworm desktop/scripts/vlc-linux.sh /w/desktop/build/appResources/linux-x64/vlc
       - run: ./gradlew :desktop:createDistributable
+      - name: Make it one file
+        run: |
+          VERSION=$(sed -n 's/^APP_VERSION=//p' gradle.properties)
+          echo "FILE=$PWD/dutchman-$VERSION-linux-x64.AppImage" >> "$GITHUB_ENV"
+          desktop/scripts/appimage.sh desktop/build/compose/binaries/main/app/Dutchman "dutchman-$VERSION-linux-x64.AppImage"
+      - name: A Linux that is too old is told so
+        run: |
+          ! docker run --rm -v "$PWD/desktop/installer:/i:ro" debian:bookworm /i/AppRun 2> old.txt
+          cat old.txt; grep -q "needs a newer Linux" old.txt
       - name: Open it and take pictures
-        run: desktop/scripts/tour.sh desktop/build/compose/binaries/main/app/Dutchman/bin/Dutchman
-      # A tar keeps the program runnable; the artifact zip would not.
-      - run: tar -C desktop/build/compose/binaries/main/app -czf dutchman-linux.tar.gz Dutchman
+        run: desktop/scripts/tour.sh "$FILE"
       - uses: actions/upload-artifact@v7
         with:
           name: dutchman-pc-linux
-          path: dutchman-linux.tar.gz
+          path: ${{ env.FILE }}
           compression-level: 0
           retention-days: 3
 
@@ -77,19 +90,45 @@ jobs:
           OUT=desktop/build/appResources/windows-x64/vlc; mkdir -p $OUT
           cp vlc-$V/libvlc.dll vlc-$V/libvlccore.dll $OUT/
           cp -r vlc-$V/plugins $OUT/plugins
+          mkdir $OUT/licences; cp vlc-$V/{COPYING,AUTHORS,THANKS}.txt $OUT/licences/
           rm -rf $OUT/plugins/{gui,visualization,services_discovery,stream_out,control,lua}
       - run: ./gradlew :desktop:createDistributable
+      - name: Make the setup
+        run: |
+          VERSION=$(sed -n 's/^APP_VERSION=//p' gradle.properties)
+          NAME=dutchman-$VERSION-windows-x64
+          echo "FILE=$NAME.exe" >> "$GITHUB_ENV"
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -x "$ISCC" ] || choco install innosetup --no-progress -y
+          MSYS2_ARG_CONV_EXCL='*' "$ISCC" /Qp "/DVersion=$VERSION" "/DName=$NAME" "/DOut=$(cygpath -w "$PWD")" \
+            "/DSource=$(cygpath -w "$PWD/desktop/build/compose/binaries/main/app/Dutchman")" "$(cygpath -w desktop/installer/dutchman.iss)"
+          ls -lh "$NAME.exe"
+      - name: Install it, twice as an update would
+        run: |
+          for TIME in 1 2; do MSYS2_ARG_CONV_EXCL='*' "./$FILE" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART; done
+          echo "INSTALLED=$(cygpath "$LOCALAPPDATA")/Programs/Dutchman" >> "$GITHUB_ENV"
+          ls "$(cygpath "$LOCALAPPDATA")/Programs/Dutchman" "$(cygpath "$APPDATA")/Microsoft/Windows/Start Menu/Programs"
       - name: Check that it starts and stays open
         run: |
-          desktop/build/compose/binaries/main/app/Dutchman/Dutchman.exe "$(cygpath -w "$PWD/app/src/main/assets/warmup.mkv")" > run.txt 2>&1 & 
+          "$INSTALLED/Dutchman.exe" "$(cygpath -w "$PWD/app/src/main/assets/warmup.mkv")" > run.txt 2>&1 & 
           sleep 25; cut -c1-240 run.txt | head -60
           tasklist | grep -i dutchman.exe
           cat "$APPDATA/Dutchman/logs/dutchman.log"
-          taskkill //F //IM Dutchman.exe
+          # Asked to close while it plays, it must be gone.
+          powershell -File desktop/scripts/close.ps1
+          if tasklist | grep -i dutchman.exe; then echo "::error::It stayed open after closing"; exit 1; fi
+          if grep -A200 "Did not close" "$APPDATA/Dutchman/logs/dutchman.log"; then exit 1; fi
           grep -q "First picture" "$APPDATA/Dutchman/logs/dutchman.log"
           if grep -A15 -m3 "Exception" run.txt; then exit 1; fi
+      - name: Uninstall it
+        run: |
+          MSYS2_ARG_CONV_EXCL='*' "$INSTALLED/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES
+          for _ in $(seq 1 30); do [ -e "$INSTALLED/Dutchman.exe" ] || break; sleep 1; done
+          [ ! -e "$INSTALLED/Dutchman.exe" ]
+          ls "$APPDATA/Dutchman"
       - uses: actions/upload-artifact@v7
         with:
           name: dutchman-pc-windows
-          path: desktop/build/compose/binaries/main/app/
+          path: ${{ env.FILE }}
+          compression-level: 0
           retention-days: 3

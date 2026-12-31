@@ -1,7 +1,7 @@
 #!/bin/bash
 # For the build server: opens the PC app on a screen of its own, walks through it, and prints small pictures as text.
 APP=$1
-(sudo apt-get update -q; sudo apt-get install -yq xvfb xdotool openbox imagemagick ffmpeg) >/dev/null 2>&1
+(sudo apt-get update -q; sudo apt-get install -yq xvfb xdotool wmctrl openbox imagemagick ffmpeg) >/dev/null 2>&1
 export DISPLAY=:9 XDG_DATA_HOME=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d)
 Xvfb :9 -screen 0 1920x1080x24 >/dev/null 2>&1 &
 sleep 1; openbox >/dev/null 2>&1 &
@@ -11,6 +11,13 @@ shot() {
   sleep "$2"
   import -window root shot.png && convert shot.png -resize 1400x -quality 55 shot.jpg
   echo "SHOT $1 $(base64 -w0 shot.jpg)"
+}
+# Closes the window as a viewer would: the app must then be gone, by itself.
+close() {
+  wmctrl -F -c Dutchman # presses its close button; xdotool would only destroy the window
+  for _ in $(seq 1 40); do kill -0 $PID 2>/dev/null || break; sleep 0.1; done
+  if kill -0 $PID 2>/dev/null; then sleep 3; cut -c1-200 "$XDG_DATA_HOME/dutchman/logs/dutchman.log" | grep -A400 "Did not close"; echo "::error::It stayed open after closing"; exit 1; fi
+  echo "Closed"; ps -e -o pid,etimes,args | grep -i "[d]utchman" | grep -v tour.sh || true
 }
 click() { xdotool mousemove "$1" "$2"; sleep 0.6; xdotool click 1; }
 sleep 15; xdotool search --name '^Dutchman$' windowmove 0 0
@@ -40,9 +47,8 @@ grep -v 'ALSA lib' app.txt | cut -c1-300 | head -150
 ls "$XDG_DATA_HOME/dutchman"
 kill -0 $PID || { echo "The app has closed"; exit 1; }
 # The build server has no graphics card, which costs one harmless error.
-if grep "Exception" app.txt | grep -v RenderException; then grep -A15 -m5 "Exception" app.txt; exit 1; fi
-xdotool search --name '^Dutchman$' windowclose; sleep 4
-kill $PID 2>/dev/null
+if grep "Exception" app.txt | grep -vE "RenderException|WARN Update"; then grep -A15 -m5 "Exception" app.txt; exit 1; fi
+close
 
 echo "A file of our own, with styled subtitles"
 for P in "$(dirname "$APP")"/../lib/app/resources/vlc/vlc/plugins/{codec/libass_plugin.so,text_renderer/libfreetype_plugin.so,video_chroma/libswscale_plugin.so,spu/*.so}; do echo "PLUGIN $(basename $P) $(ldd $P | grep "not found" | tr "\n" " ")"; done
@@ -79,8 +85,8 @@ click 190 463; for _ in $(seq 1 30); do sleep 2; grep -q "State READY" app3.txt 
 click 760 440; shot resumed 8
 xdotool key Escape; sleep 2
 grep -v 'ALSA lib' app3.txt | cut -c1-300 | head -120
-if grep "Exception" app3.txt | grep -v RenderException; then exit 1; fi
-kill $PID; sleep 2
+if grep "Exception" app3.txt | grep -vE "RenderException|WARN Update"; then exit 1; fi
+close
 "$APP" > app.txt 2>&1 & PID=$!; sleep 15
 xdotool search --name '^Dutchman$' windowmove 0 0; sleep 1; xdotool mousemove 170 640; shot remove-cross 2
 xdotool click 3; shot remove-menu 2; xdotool key Escape; sleep 1

@@ -1,5 +1,7 @@
 package com.shinibourne.dutchman.data.about
 
+import com.shinibourne.dutchman.AppConfig
+
 /** One shipped component. [asset] is its licence text under `assets/licenses/`. */
 data class Licence(val name: String, val holder: String, val licence: String, val asset: String)
 
@@ -21,7 +23,10 @@ object Licences {
     private fun lgpl3(name: String, holder: String) = Licence(name, holder, "GNU LGPL 3 or later", "LGPL-3.0.txt")
     private fun bsd(name: String, holder: String, asset: String) = Licence(name, holder, "BSD License", asset)
 
-    val all: List<Licence> = listOf(
+    /** Of the app this runs in. */
+    val all: List<Licence> get() = if (AppConfig.phone) phone else pc
+
+    val phone: List<Licence> = listOf(
         Licence("Dutchman (this app)", "Shinibourne", "GNU GPL 3", "GPL-3.0.txt"),
         apache("AndroidX Core KTX", AOSP),
         apache("AndroidX Lifecycle", AOSP),
@@ -121,4 +126,26 @@ object Licences {
         ofl("Space Grotesk font", "The Space Grotesk Project Authors", "SpaceGrotesk-OFL.txt"),
         ofl("Pirata One font", "Rodrigo Fuenzalida and Nicolas Massi", "PirataOne-OFL.txt")
     )
+
+    private val phoneOnly = setOf(
+        "AndroidX Core KTX", "AndroidX Activity Compose", "AndroidX Media", "AndroidX Media3 (ExoPlayer, UI)", "Guava", "LibVLC for Android"
+    )
+
+    /**
+     * VLC for PC is made of nearly the same libraries. Their own texts are next to it in the app's folder, put there by
+     * desktop/scripts/vlc-linux.sh, or by VLC's makers on Windows.
+     */
+    val pc: List<Licence> = phone.filterNot { it.name in phoneOnly }.flatMap {
+        if (it.name != "libtorrent4j") listOf(it) else listOf(
+            apache("Compose Multiplatform", "JetBrains s.r.o. and contributors"),
+            apache("Skiko", "JetBrains s.r.o. and contributors"),
+            bsd("Skia", "Google Inc.", "skia.txt"),
+            apache("Java Native Access (JNA)", "Timothy Wall and others"),
+            Licence("vlcj", "Caprica Software Limited", "GNU GPL 3 or later", "GPL-3.0.txt"),
+            Licence("VLC", "VLC authors and VideoLAN", "GNU LGPL 2.1 or later, with GPL parts", "LGPL-2.1.txt"),
+            Licence("OpenJDK (Eclipse Temurin)", "Oracle and others", "GNU GPL 2, with the Classpath Exception", "GPL-2.0.txt"),
+            Licence("kXML 2", "Stefan Haustein", "MIT License", "kxml.txt"),
+            it
+        )
+    }
 }

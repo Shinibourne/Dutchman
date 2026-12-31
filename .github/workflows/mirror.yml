@@ -73,13 +73,14 @@ jobs:
             echo "::error::$TAG is still a draft."
             exit 1
           fi
-          # The two APKs that cover phones: GitLab's free storage is limited.
+          # The two APKs that cover phones, and the PC files: GitLab's free storage is limited.
           gh release download "$TAG" --dir dist \
-            --pattern "dutchman-$VERSION-arm64-v8a.apk" --pattern "dutchman-$VERSION-armeabi-v7a.apk" --pattern SHA256SUMS.txt
+            --pattern "dutchman-$VERSION-arm64-v8a.apk" --pattern "dutchman-$VERSION-armeabi-v7a.apk" \
+            --pattern "dutchman-$VERSION-linux-x64.AppImage" --pattern "dutchman-$VERSION-windows-x64.exe" --pattern SHA256SUMS.txt
           (cd dist && sha256sum --check --ignore-missing SHA256SUMS.txt)
 
           LINKS='[]'
-          for FILE in dist/*.apk; do
+          for FILE in dist/dutchman-*; do
             NAME=$(basename "$FILE")
             WANT=$(sha256sum < "$FILE")
             # As anyone would download it, without the token.

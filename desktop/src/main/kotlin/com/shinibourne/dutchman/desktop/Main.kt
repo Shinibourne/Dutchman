@@ -53,6 +53,9 @@ import kotlin.system.exitProcess
 /** The window is gone at once; what it was playing is still being written down. */
 private const val SAVING_MS = 700L
 
+/** By then a closed app is gone, whatever may be stuck. */
+private const val ENDING_MS = 5_000L
+
 private const val POSTER_MEMORY_BYTES = 192L * 1024 * 1024
 
 /** Held for as long as the app runs: two at once would overwrite each other's stash. */
@@ -67,7 +70,7 @@ private object Bundled {
 
 /** An argument is a video file to play. */
 fun main(args: Array<String>) {
-    if (runCatching { lock.tryLock() }.getOrNull() == null) {
+    if (!onlyCopy()) {
         JOptionPane.showMessageDialog(null, "Dutchman is already open.", "Dutchman", JOptionPane.INFORMATION_MESSAGE)
         return
     }
@@ -82,7 +85,7 @@ fun main(args: Array<String>) {
         )
         exitProcess(1)
     }
-    application {
+    application(exitProcessOnExit = false) {
         val state = rememberWindowState(size = DpSize(1280.dp, 800.dp), position = WindowPosition.PlatformDefault)
         val pcWindow = remember { PcWindow(state) }
         val scope = rememberCoroutineScope()
@@ -91,7 +94,8 @@ fun main(args: Array<String>) {
         Window(
             onCloseRequest = {
                 open = false
-                pcWindow.beforeClosing?.invoke()
+                Ending.within(ENDING_MS)
+                runCatching { pcWindow.beforeClosing?.invoke() }.onFailure { AppLog.e("Main", "Closing", it) }
                 scope.launch {
                     TorrentEngine.stop()
                     delay(SAVING_MS)
@@ -111,6 +115,16 @@ fun main(args: Array<String>) {
             }
         }
     }
+    Ending.now()
+}
+
+/** A copy that is just closing gets the time to finish. */
+private fun onlyCopy(): Boolean {
+    repeat(25) {
+        if (runCatching { lock.tryLock() }.getOrNull() != null) return true
+        Thread.sleep(ENDING_MS / 20)
+    }
+    return false
 }
 
 private fun screenScale(): Double =
@@ -131,7 +145,7 @@ private fun setUp() {
     AppConfig.versionCode = AppConfig.version.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
     AppConfig.commit = Bundled.build.getProperty("commit")
     AppLog.i("Main", "Dutchman ${AppConfig.version} for PC, commit ${AppConfig.commit}")
-    AppConfig.buildType = "PC test"
+    AppConfig.buildType = Bundled.build.getProperty("buildType")
     AppConfig.abis = listOf(if (onWindows) "windows-x64" else "linux-x64")
     AppConfig.keyCipher = PcKeyCipher
     AppConfig.cacheDir = Folders.cache

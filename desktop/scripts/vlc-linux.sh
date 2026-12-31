@@ -22,5 +22,12 @@ while read -r NAME FILE; do
 done
 for F in "$OUT"/*.so*; do patchelf --set-rpath '$ORIGIN' "$F"; done
 find "$OUT/vlc/plugins" -name '*.so' -exec patchelf --set-rpath '$ORIGIN/../../..' {} +
+# The licence of every package that something came from.
+mkdir -p "$OUT/licences"
+{ echo "$LIB/libvlc.so.5"; echo "$LIB/libvlccore.so.9"; dpkg -L vlc-plugin-base | grep '\.so$'; for F in "$OUT"/*.so*; do ls "$LIB/$(basename "$F")" "/lib/x86_64-linux-gnu/$(basename "$F")" 2>/dev/null || true; done; } |
+    # Debian knows some files by one of the two paths only, and complains about the other.
+    sort -u | { xargs dpkg -S 2>/dev/null || true; } | cut -d: -f1 | sort -u |
+while read -r PACKAGE; do cp -L "/usr/share/doc/$PACKAGE/copyright" "$OUT/licences/$PACKAGE.txt"; done
+ls "$OUT/licences" | wc -l
 chmod -R a+rwX "$OUT"
 du -sh "$OUT"; ls "$OUT" | wc -l
