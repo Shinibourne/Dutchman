@@ -2,6 +2,7 @@ name: Release
 
 # By hand: Actions > Release > Run workflow. Builds APP_VERSION (gradle.properties) signed with the release key and
 # puts the APKs and the PC files in a draft release, which only becomes public when someone presses Publish.
+# What's new comes from docs/whats-new.md; the app shows it when it offers the update.
 # Pull requests that touch the build only check that the release build compiles (unsigned, nothing uploaded).
 on:
   workflow_dispatch:
@@ -128,7 +129,7 @@ jobs:
             --draft \
             --target "$GITHUB_SHA" \
             --title "Dutchman $VERSION" \
-            --notes "Write what is new here. The app shows this part, up to the line below.
+            --notes "$(cat docs/whats-new.md)
 
           ---
 

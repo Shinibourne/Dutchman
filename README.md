@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.png" alt="Dutchman: movies, shows and anime on Android"></p>
+<p align="center"><img src="docs/images/banner.png" alt="Dutchman: movies, shows and anime"></p>
 
 <p align="center">
   <a href="https://github.com/Shinibourne/Dutchman/releases/latest"><b>Download</b></a> ·
@@ -7,7 +7,7 @@
   <a href="https://ko-fi.com/alfredojohnsonog">Support on Ko-fi</a>
 </p>
 
-Dutchman is a free, open-source Android app for browsing movies, TV shows and anime and streaming them from torrents, on your phone, tablet or TV.
+Dutchman is a free, open-source app for browsing movies, TV shows and anime and streaming them from torrents. It runs on Android phones and tablets, Windows and Linux, and can cast to your TV from Android.
 
 <p align="center"><img src="docs/images/screens.webp" width="640" alt="A movie page, the remote shown while casting to a TV, and the video player"></p>
 
@@ -16,26 +16,45 @@ Dutchman is a free, open-source Android app for browsing movies, TV shows and an
 - **Movies, TV, anime and Asian titles** in one place, with search and filters
 - **Plays while it downloads.** Sources show their quality, size and number of seeders
 - **Resume and next episode.** Pick up where you stopped, with optional autoplay
-- **Two built-in players.** ExoPlayer first, VLC for the formats it can't handle
+- **Built-in players.** On Android ExoPlayer, with VLC for the formats it can't handle; VLC on PC
 - **Audio and subtitle tracks**, with your preferred languages picked for you
-- **Cast to a DLNA TV** and use the phone as the remote. Tested on LG webOS
+- **Cast to a DLNA TV** from Android and use the phone as the remote. Tested on LG webOS
 - **TorBox and Premiumize** support, if you have an account (Premiumize is untested)
-- **Stash and history** kept on your phone, with backup and restore
+- **Stash and history** kept on your device, with backup and restore. A backup from your phone also opens on your PC
 - **Mobile data warning**, so a movie doesn't use up your plan
 
 No ads and no sign-up.
 
 ## Install
 
-Needs Android 7.0 or newer.
+Everything is in the [latest release](https://github.com/Shinibourne/Dutchman/releases/latest).
+
+### Android 7.0 or newer
 
 1. Open the [latest release](https://github.com/Shinibourne/Dutchman/releases/latest) on your phone or tablet.
 2. Download the file that ends in **`arm64-v8a.apk`**. It fits almost every phone and tablet. If it won't install, use `universal`.
 3. Open it, and allow your browser to install apps if Android asks.
 
+### Windows 10 or 11
+
+1. Download the file that ends in **`windows-x64.exe`** and open it.
+2. Windows may warn about an unknown publisher, because the app isn't signed with a paid certificate. Choose **More info > Run anyway**.
+
+To update, install the new version over the old one.
+
+### Linux
+
+1. Download the file that ends in **`linux-x64.AppImage`**.
+2. Allow it to run: right-click it, then **Properties > Permissions**, or `chmod +x` it in a terminal.
+3. Open it. Nothing gets installed.
+
+It needs a 64-bit PC and a recent system: Fedora 39, Ubuntu 24.04, Debian 13 or newer. To update, open the new file instead of the old one.
+
+### Updates and safety
+
 The app checks for new versions once a day and tells you when there is one. You can turn that off in Settings.
 
-Only download Dutchman from this page or its [backup on GitLab](https://gitlab.com/dutchman-app/dutchman), where the app also looks if GitHub is down. Every release is signed with the same key, whose SHA-256 fingerprint is:
+Only download Dutchman from this page or its [backup on GitLab](https://gitlab.com/dutchman-app/dutchman), where the app also looks if GitHub is down. `SHA256SUMS.txt` in each release lists every file's checksum. The Android files are always signed with the same key, whose SHA-256 fingerprint is:
 
 ```
 71:4E:4A:85:B5:01:48:B8:64:68:E8:AE:9B:1D:A0:BD:06:7A:76:E8:56:D2:57:45:D0:41:BF:08:3D:31:DE:14
@@ -46,7 +65,7 @@ Only download Dutchman from this page or its [backup on GitLab](https://gitlab.c
 - **Dutchman hosts no video.** It searches public torrent indexes that this project doesn't run or control.
 - **What you watch is your responsibility.** Only stream what you're allowed to where you live. Many films are free to share, like [Sintel](https://durian.blender.org/), the one in the screenshots.
 - **Torrents aren't private.** Other people sharing the same torrent can see your IP address, and you upload while you watch.
-- **Crash reports stay on your phone** unless you export the log and share it yourself.
+- **Crash reports stay on your device** unless you export the log and share it yourself.
 
 ## Problems and ideas
 
@@ -64,6 +83,8 @@ echo "TMDB_API_KEY=your_key" >> local.properties
 ```
 
 The APKs end up in `app/build/outputs/apk/debug`. A debug build installs next to the released app.
+
+The steps for the Windows and Linux files are in [`pc.yml`](.github/workflows/pc.yml).
 
 ## Support
 
