@@ -197,7 +197,10 @@ object CastSession {
 
     fun pause() = command(update = { it.copy(state = CastTransportState.PAUSED) }) { this.pause() }
 
-    fun seekTo(positionMs: Long) = command(update = { it.copy(positionMs = positionMs) }) { this.seek(positionMs) }
+    fun seekTo(positionMs: Long) {
+        TorrentEngine.jumpedTo(positionMs, _playback.value.durationMs)
+        command(update = { it.copy(positionMs = positionMs) }) { this.seek(positionMs) }
+    }
 
     /** Moves the cast to [device]: stops the TV it is on and starts the same episode on the new one, from where it was. */
     @Synchronized

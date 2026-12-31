@@ -69,6 +69,20 @@ object StreamPlan {
     fun movesPlayhead(window: IntRange?, first: Int, startupPieces: Set<Int>, have: (Int) -> Boolean): Boolean =
         window == null || window.isEmpty() || first in window || first !in startupPieces || !have(first)
 
+    /**
+     * Where to go on fetching after the viewer jumped to piece [first] of the start of the file: the first missing
+     * piece after it. Only that start is downloaded when playback began elsewhere, and reading it moves nothing (see
+     * [movesPlayhead]), so without this the next piece is asked for when the player has run dry.
+     * Null when the reads themselves take care of it.
+     */
+    fun jumpTarget(
+        window: IntRange?, first: Int, startupPieces: Set<Int>, windowPieces: Int, lastPiece: Int, have: (Int) -> Boolean
+    ): Int? {
+        if (movesPlayhead(window, first, startupPieces, have)) return null
+        val end = minOf(first.toLong() + windowPieces, lastPiece.toLong()).toInt()
+        return (first..end).firstOrNull { !have(it) }?.takeIf { window == null || it !in window }
+    }
+
     /** Torrent piece indices covering file bytes [startOffset, endOffset] (inclusive). */
     fun pieceRange(fileStartInTorrent: Long, pieceLength: Int, startOffset: Long, endOffset: Long): IntRange {
         val first = ((fileStartInTorrent + startOffset.coerceAtLeast(0)) / pieceLength).toInt()

@@ -52,6 +52,8 @@ object TorrentEngine {
     private const val TAG = "TorrentEngine"
     const val METADATA_TIMEOUT_MS = 60_000L
     const val UPLOAD_LIMIT_BPS = 100 * 1024
+    private const val JUMP_SETTLE_MS = 1_000L
+
     /** A blocked read counts as a stall only after this long, so short waits don't flash the overlay. */
     private const val STALL_AFTER_MS = 1_000L
 
@@ -147,6 +149,8 @@ object TorrentEngine {
         var kickedAtMs: Long? = null
     }
 
+    private class Jump(val offset: Long, val atNanos: Long = System.nanoTime())
+
     private class Run(
         val runId: String,
         val saveDir: File,
@@ -195,6 +199,8 @@ object TorrentEngine {
         /** Head + tail pieces of the start condition (set once metadata is known). */
         @Volatile var startupSet: Set<Int> = emptySet()
         var seekStartedNanos = 0L
+        /** The viewer's latest jump, until the engine has looked at it. */
+        @Volatile var jump: Jump? = null
         /** Resume target pieces, kept TOP while the player reads header/index, until its first seek. Guarded by [planLock]. */
         var resumePieces: List<Int> = emptyList()
         /** Engine-loop only: FINISHED self-heal in progress (0 = none): when it resumed and the counts before it. */
@@ -505,6 +511,27 @@ object TorrentEngine {
     /** Cast mode: while true the stream server also answers peers on the Wi-Fi (they still need the token). */
     @Volatile private var castMode = false
 
+    /** The viewer went to [positionMs]; the reads that follow don't always tell (see [StreamPlan.jumpTarget]). */
+    fun jumpedTo(positionMs: Long, durationMs: Long) {
+        val run = synchronized(lifecycleLock) { current } ?: return
+        run.jump = if (positionMs <= 0) Jump(0L)
+        else StreamPlan.resumeOffset(run.fileSize, positionMs, durationMs)?.let { Jump(it) }
+    }
+
+    /** A moment later, when the player has stopped reading where it was. */
+    private fun followJump(run: Run, handle: TorrentHandle) {
+        val jump = run.jump ?: return
+        if ((System.nanoTime() - jump.atNanos) / 1_000_000 < JUMP_SETTLE_MS) return
+        run.jump = null
+        val window = synchronized(run.planLock) { run.window }
+        val target = StreamPlan.jumpTarget(
+            window, pieceOf(run, jump.offset), run.startupSet, run.windowPieces, run.lastPiece
+        ) { handle.havePiece(it) } ?: return
+        AppLog.i(TAG, "Back at the start: fetching on from piece $target")
+        val offset = (target.toLong() * run.pieceLength - run.fileStartInTorrent).coerceIn(0L, run.fileSize - 1)
+        moveTo(run, handle, offset, target)
+    }
+
     /** Where a TV can fetch the current run's stream. [host] is this phone's Wi-Fi address. */
     class CastSource(val url: String, val fileName: String)
 
@@ -799,6 +826,7 @@ object TorrentEngine {
                 if (finished && mode != StorageGuard.Mode.FULL && windowMissing(run, h)) {
                     resumeAfterFinished(run, h, st, "window pieces")
                 }
+                followJump(run, h)
                 scheduleAhead(run, h, mode)
                 updateStallFocus(run, h)
                 val window = synchronized(run.planLock) { run.window }

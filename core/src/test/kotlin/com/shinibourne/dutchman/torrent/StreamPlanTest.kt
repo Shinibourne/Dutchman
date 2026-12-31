@@ -703,6 +703,21 @@ class StreamPlanTest {
         assertTrue(StreamPlan.movesPlayhead(0..9, 300, setOf(0, 500)) { true })
     }
 
+    @Test fun jumpingBackToTheStartFetchesOnFromTheFirstMissingPiece() {
+        val startup = setOf(0, 1, 2, 999)
+        assertEquals(3, StreamPlan.jumpTarget(400..409, 0, startup, 10, 999) { it in startup })
+        // Played from the start before: the hole is further on.
+        assertEquals(7, StreamPlan.jumpTarget(400..409, 1, startup, 10, 999) { it < 7 })
+        // All there for now: the reads get there by themselves.
+        assertNull(StreamPlan.jumpTarget(400..409, 0, startup, 10, 999) { true })
+        // Already being fetched.
+        assertNull(StreamPlan.jumpTarget(0..9, 0, startup, 10, 999) { it in startup })
+        // Not at the start: an ordinary seek.
+        assertNull(StreamPlan.jumpTarget(400..409, 200, startup, 10, 999) { it in startup })
+        // The end of the file.
+        assertNull(StreamPlan.jumpTarget(400..409, 999, startup, 10, 999) { it in startup })
+    }
+
     private val rescueRates = mapOf("1.1.1.1:1" to 6L * 1024, "2.2.2.2:1" to 500L * 1024)
 
     private fun rescue(clock: StreamPlan.RescueClock, now: Long, none: Int = 0, peer: String = "1.1.1.1:1") =

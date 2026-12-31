@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.desktop
 
+import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -156,6 +157,7 @@ internal class VlcBackend(
         val target = positionMs.coerceIn(0L, last)
         position.value = target
         seekTargetMs = target
+        TorrentEngine.jumpedTo(target, duration.value)
         Vlc.run {
             val player = player ?: return@run
             if (released) return@run
