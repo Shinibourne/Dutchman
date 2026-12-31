@@ -2,6 +2,7 @@ package com.shinibourne.dutchman.data.playback
 
 import com.shinibourne.dutchman.data.library.LibraryKind
 import com.shinibourne.dutchman.data.torrent.StreamPlan
+import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import java.util.Locale
 
 /**
@@ -60,6 +61,10 @@ data class PlaybackItem(
             listOfNotNull("anilist", anilistId, episode).joinToString(":")
         } else if (season != null && episode != null) "$tmdbId:$season:$episode" else tmdbId.toString()
 }
+
+/** Where [item] was left. The file is the one that plays: a pack's source doesn't always say which that is. */
+fun resumeEntry(item: PlaybackItem, positionMs: Long, durationMs: Long): ResumeEntry =
+    ResumeEntry(positionMs, durationMs, item.infoHash, item.fileIdx ?: TorrentEngine.playing(item.infoHash)?.index)
 
 data class ResumeEntry(
     val positionMs: Long,

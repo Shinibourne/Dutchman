@@ -7,8 +7,11 @@ import com.shinibourne.dutchman.data.playback.NextEpisode
 import com.shinibourne.dutchman.data.playback.NextEpisodes
 import com.shinibourne.dutchman.data.playback.PackEpisodes
 import com.shinibourne.dutchman.data.playback.PlaybackItem
+import com.shinibourne.dutchman.data.playback.ResumeEntry
+import com.shinibourne.dutchman.data.playback.ResumeOption
 import com.shinibourne.dutchman.data.playback.SeasonSize
 import com.shinibourne.dutchman.data.torrent.EpisodeTarget
+import com.shinibourne.dutchman.data.torrent.PlayingTorrent
 import com.shinibourne.dutchman.data.torrent.TorrentFileEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -139,6 +142,45 @@ class NextEpisodeTest {
         )
         assertTrue(PackEpisodes.contains(batch, NextEpisode(null, 13).target))
         assertFalse(PackEpisodes.contains(batch, NextEpisode(null, 14).target))
+    }
+
+    // --- "Next" from what is playing ---
+
+    private fun resumed(season: Int?, episode: Int, anilistId: Int? = null, fileIdx: Int? = null) =
+        ResumeOption.from(ResumeEntry(60_000, 1_400_000, "h", fileIdx), "Show", season, episode, anilistId)!!
+
+    @Test
+    fun aResumedEpisodeOfAPackGoesOnInThePack() {
+        val next = PackEpisodes.next(resumed(1, 5), NextEpisode(1, 6), PlayingTorrent(seasonPack, 0))!!
+        assertEquals(EpisodeTarget(6, 1, isTv = true), next.target)
+        assertNull(next.fileIdx)
+        assertTrue(next.isPack)
+        // Neither the pack's end nor a single file goes on.
+        assertNull(PackEpisodes.next(resumed(1, 7), NextEpisode(1, 8), PlayingTorrent(seasonPack, 0)))
+        val single = listOf(f(0, "Show.S01E05.1080p.mkv"))
+        assertNull(PackEpisodes.next(resumed(1, 5), NextEpisode(1, 6), PlayingTorrent(single, 0)))
+    }
+
+    @Test
+    fun withoutAFileListTheReleaseNameDecides() {
+        assertNull(PackEpisodes.next(resumed(1, 5), NextEpisode(1, 6), null))
+        assertEquals(6, PackEpisodes.next(resumed(1, 5).copy(isPack = true), NextEpisode(1, 6), null)?.target?.episode)
+    }
+
+    @Test
+    fun aResumedAnimeStaysInItsSeason() {
+        val flat = listOf(
+            f(0, "[G] Show S01E04.mkv"), f(1, "[G] Show S01E05.mkv"), f(2, "[G] Show S02E04.mkv"), f(3, "[G] Show S02E05.mkv")
+        )
+        val option = resumed(null, 4, anilistId = 9)
+        assertEquals(3, PackEpisodes.next(option, NextEpisode(null, 5), PlayingTorrent(flat, 2))?.fileIdx)
+        assertEquals(1, PackEpisodes.next(option, NextEpisode(null, 5), PlayingTorrent(flat, 0))?.fileIdx)
+        val folders = listOf(
+            f(0, "Show/Season 1/[G] Show - 05.mkv"), f(1, "Show/Season 2/[G] Show - 04.mkv"),
+            f(2, "Show/Season 2/[G] Show - 05.mkv"), f(3, "Show/OAD/[G] Show OAD - 04.mkv"), f(4, "Show/OAD/[G] Show OAD - 05.mkv")
+        )
+        assertEquals(2, PackEpisodes.next(option, NextEpisode(null, 5), PlayingTorrent(folders, 1))?.fileIdx)
+        assertEquals(4, PackEpisodes.next(option, NextEpisode(null, 5), PlayingTorrent(folders, 3))?.fileIdx)
     }
 
     // --- the "Next" button window ---

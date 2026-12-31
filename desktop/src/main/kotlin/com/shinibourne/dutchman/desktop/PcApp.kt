@@ -206,18 +206,11 @@ internal fun PcApp(
                         },
                         onStopStream = { stopStream() },
                         onNextEpisode = { next ->
-                            if (playing != null && playing.item.isPack) {
-                                // The same pack, its next file. Without one the start fails and offers this show's sources.
+                            val sameTorrent = playing?.let { StreamStarter.nextInPack(it.option, next) }
+                            if (playing != null && sameTorrent != null) {
+                                // The same pack, its next file. Should the start fail, it offers this show's sources.
                                 nav.popFrom(entry)
-                                val before = playing.option.target
-                                play(
-                                    playing.option.copy(
-                                        fileIdx = null,
-                                        target = before?.copy(episode = next.episode, season = next.season ?: before.season)
-                                            ?: next.target
-                                    ),
-                                    playing.title.copy(season = next.season, episode = next.episode)
-                                )
+                                play(sameTorrent, playing.title.copy(season = next.season, episode = next.episode))
                                 direct = SourcesRequest(next.season, next.episode)
                             } else {
                                 sourcesRequest = SourcesRequest(next.season, next.episode)

@@ -40,6 +40,7 @@ import com.shinibourne.dutchman.data.playback.GeneralTrackPolicy
 import com.shinibourne.dutchman.data.playback.NextEpisode
 import com.shinibourne.dutchman.data.playback.PlaybackItem
 import com.shinibourne.dutchman.data.playback.ResumeEntry
+import com.shinibourne.dutchman.data.playback.resumeEntry
 import com.shinibourne.dutchman.data.playback.ResumePolicy
 import com.shinibourne.dutchman.data.playback.TrackMemory
 import com.shinibourne.dutchman.data.settings.LanguagePrefs
@@ -107,7 +108,7 @@ internal fun PcPlayer(
         val decision = ResumePolicy.evaluate(position, duration)
         when (decision) {
             ResumePolicy.Decision.SAVE ->
-                resumeStore.saveAsync(title.key, ResumeEntry(position, duration, title.infoHash, title.fileIdx))
+                resumeStore.saveAsync(title.key, resumeEntry(title, position, duration))
             ResumePolicy.Decision.CLEAR -> resumeStore.clearAsync(title.key)
             ResumePolicy.Decision.SKIP -> Unit
         }

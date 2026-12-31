@@ -17,6 +17,10 @@ object DebridFiles {
     /** Cached, but the service can't say which files are in it until a link is asked for. */
     val UNLISTED = listOf(DebridFile(null, "", "", -1L))
 
+    fun entries(files: List<DebridFile>): List<TorrentFileEntry> = files.mapIndexed { position, file ->
+        TorrentFileEntry(file.id ?: -(position + 1), file.name.ifEmpty { file.shortName }, file.size)
+    }
+
     /** Whether a cache-check result can play the wanted file, as far as it is known. */
     fun offers(files: List<DebridFile>, fileIdx: Int?, target: EpisodeTarget?): Boolean =
         files == UNLISTED || pick(files, fileIdx, target) != null
@@ -30,9 +34,7 @@ object DebridFiles {
      * mismatched index can never land on a sample or an extra.
      */
     fun pick(files: List<DebridFile>, fileIdx: Int?, target: EpisodeTarget?): DebridFile? {
-        val entries = files.mapIndexed { position, file ->
-            TorrentFileEntry(file.id ?: -(position + 1), file.name.ifEmpty { file.shortName }, file.size)
-        }
+        val entries = entries(files)
         val index = FileSelector.select(entries, fileIdx.takeIf { target != null }, target) ?: return null
         return files.getOrNull(entries.indexOfFirst { it.index == index })
     }

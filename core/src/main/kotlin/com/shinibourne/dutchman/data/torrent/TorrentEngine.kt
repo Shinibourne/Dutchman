@@ -233,7 +233,10 @@ object TorrentEngine {
         /** Set for a debrid run, which has no libtorrent session. */
         var external: ExternalStream? = null
         var channel: FileChannel? = null
-        var fileIndex = -1
+        @Volatile var infoHash = ""
+        /** The torrent's files, once they are known. */
+        @Volatile var files: List<TorrentFileEntry> = emptyList()
+        @Volatile var fileIndex = -1
         var fileName = ""
         var filePath = ""
         var fileSize = 0L
@@ -375,6 +378,7 @@ object TorrentEngine {
             val detached = detachCurrentLocked()
             val staleEntries = RunStorage.staleEntries(storageRoot, runId)
             val run = Run(runId, RunStorage.runDir(storageRoot, runId), freeBytes, runtimeSeconds, startPositionMs, resumeDurationMs)
+            run.infoHash = infoHash
             current = run
             awaitingStart = false
             _status.value = StreamStatus(state = StreamState.FETCHING_METADATA)
@@ -569,6 +573,11 @@ object TorrentEngine {
         shutdownInBackground(run)
     }
 
+    /** What [infoHash] holds and which file of it plays; null when it isn't the torrent playing, or not known yet. */
+    fun playing(infoHash: String): PlayingTorrent? = synchronized(lifecycleLock) { current }
+        ?.takeIf { it.infoHash.equals(infoHash, ignoreCase = true) && it.fileIndex >= 0 }
+        ?.let { PlayingTorrent(it.files, it.fileIndex) }
+
     private fun isCurrent(run: Run) = !run.stopped && current === run
 
     // ---------------------------------------------------------------- run
@@ -635,6 +644,7 @@ object TorrentEngine {
             if (target != null) "Episode ${target.episode} not found in this torrent" else "No video file in torrent"
         )
         val entry = entries[idx]
+        run.files = entries
         run.fileIndex = idx
         run.filePath = entry.path
         run.fileName = entry.path.substringAfterLast('/')

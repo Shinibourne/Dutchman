@@ -4,6 +4,9 @@ import com.shinibourne.dutchman.data.anime.AnimeNameParser
 
 data class TorrentFileEntry(val index: Int, val path: String, val size: Long)
 
+/** The files of the torrent that plays; [index] is the one playing, null when only the list is known. */
+data class PlayingTorrent(val files: List<TorrentFileEntry>, val index: Int?)
+
 /**
  * The episode wanted from a batch; [season] only disambiguates files that state one.
  * [isTv] is set for regular TV only and turns on [TvEpisodeParser] matching; anime and Asian titles leave it off.

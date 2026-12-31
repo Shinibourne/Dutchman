@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman
 
+import com.shinibourne.dutchman.data.torrent.StreamStarter
 import com.shinibourne.dutchman.data.AppStores
 import android.Manifest
 import android.content.Intent
@@ -271,9 +272,10 @@ fun DutchmanApp() {
         val call = currentPlay
         val item = playbackItem
         val casting = CastSession.phase.value == CastSession.Phase.CASTING
-        if (call != null && item != null && item.isPack) {
+        val sameTorrent = call?.let { StreamStarter.nextInPack(it.option, next) }
+        if (call != null && sameTorrent != null) {
             // Fast path: the same pack, the next file. The player leaves without stopping the service, and the
-            // engine replaces its run. If the pack has no such episode the start fails, and "Back to sources"
+            // engine replaces its run. Should the start fail, "Back to sources"
             // (directResume) opens this show's sources for it.
             if (!casting) {
                 navController.popFrom(owner)
@@ -281,13 +283,7 @@ fun DutchmanApp() {
                 navController.popFrom(owner)
                 openRemote()
             }
-            val previous = call.option.target
-            val target = previous?.copy(episode = next.episode, season = next.season ?: previous.season)
-                ?: next.target
-            play(
-                call.option.copy(fileIdx = null, target = target),
-                call.title.copy(season = next.season, episode = next.episode)
-            )
+            play(sameTorrent, call.title.copy(season = next.season, episode = next.episode))
             directResume = SourcesRequest(next.season, next.episode)
         } else {
             // The detail screen opens its sources for that episode.
