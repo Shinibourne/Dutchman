@@ -35,6 +35,7 @@ import com.shinibourne.dutchman.presentation.state.AnimeDetails
 import com.shinibourne.dutchman.presentation.state.AnimeEpisodeInfo
 import com.shinibourne.dutchman.ui.theme.Gold
 import com.shinibourne.dutchman.ui.theme.Muted
+import com.shinibourne.dutchman.ui.theme.OnGold
 import com.shinibourne.dutchman.ui.theme.Outline
 import com.shinibourne.dutchman.ui.theme.Red
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -183,6 +184,8 @@ fun AnimeDetailScreen(
     val selected by viewModel.selectedEpisode.collectAsState()
     val related by viewModel.related.collectAsState()
     val similar by viewModel.similar.collectAsState()
+    val filler by viewModel.filler.collectAsState()
+    val hideFiller by viewModel.hideFiller.collectAsState()
     val library = AppStores.library
     val stash by library.stash.collectAsState(initial = emptyList())
     // Null until the store has been read.
@@ -224,7 +227,7 @@ fun AnimeDetailScreen(
                 val resumes = AnimeResume.episodes(anime.id, resumeEntries.orEmpty())
                 val action = AnimeDetails.action(anime, entry, resumes)
                 val current = action.currentEpisode
-                val watched = AnimeDetails.watchedEpisode(entry)
+                val watched = AnimeDetails.watchedEpisode(entry, if (hideFiller) filler else emptySet())
                 val streaming = remember(anime) { AnimeDetails.streamingByNumber(anime.streamingEpisodes) }
                 val count = if (anime.isMovie) 0 else anime.episodeCount
 
@@ -312,13 +315,38 @@ fun AnimeDetailScreen(
                                 }
                             }
                         }
-                        val episodes = if (showEpisodes) ranges.getOrNull(shownPage)?.toList().orEmpty() else emptyList()
+                        if (showEpisodes && filler.isNotEmpty()) {
+                            item(key = "filler") {
+                                Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                                    PillChip(
+                                        label = if (hideFiller) "Filler hidden (${filler.size})" else "Hide filler (${filler.size})",
+                                        onClick = { viewModel.setHideFiller(!hideFiller) },
+                                        background = if (hideFiller) Gold else idleChip(),
+                                        content = if (hideFiller) OnGold else Gold,
+                                        border = if (hideFiller) Gold else Gold.copy(alpha = 0.5f),
+                                        height = 36
+                                    )
+                                }
+                            }
+                        }
+                        val inRange = if (showEpisodes) ranges.getOrNull(shownPage)?.toList().orEmpty() else emptyList()
+                        // The one being watched stays, whatever it is.
+                        val episodes = if (hideFiller) inRange.filter { it !in filler || it == current } else inRange
+                        if (inRange.isNotEmpty() && episodes.isEmpty()) {
+                            item(key = "all-filler") {
+                                Text(
+                                    "Episodes ${inRange.first()} to ${inRange.last()} are all filler.",
+                                    color = Muted,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+                                )
+                            }
+                        }
                         // On a big screen also a short list without a single picture: bare rows would leave it empty.
                         val grid = EpisodeList.asGrid(episodes, streaming.keys) ||
                             (asCards && episodes.none { it in streaming })
                         if (grid) {
                             items(episodes.chunked(columns), key = { "episodes-${it.first()}" }) { row ->
-                                EpisodeGridRow(row, columns, current, watched, resumes) { openSources(it) }
+                                EpisodeGridRow(row, columns, current, watched, resumes, filler) { openSources(it) }
                             }
                         }
                         val cards = asCards && !grid
@@ -332,7 +360,8 @@ fun AnimeDetailScreen(
                                     progress = resumes[episode]?.takeIf { it.durationMs > 0 }
                                         ?.let { (it.positionMs.toFloat() / it.durationMs).coerceIn(0f, 1f) },
                                     current = episode == current,
-                                    watched = episode == watched
+                                    watched = episode == watched,
+                                    filler = episode in filler
                                 )
                             }
                             EpisodeCardRow(shown, cardColumns) { openSources(it) }
@@ -344,6 +373,7 @@ fun AnimeDetailScreen(
                                 resume = resumes[episode],
                                 watched = episode == watched,
                                 current = episode == current,
+                                filler = episode in filler,
                                 onClick = { openSources(episode) }
                             )
                         }
@@ -393,6 +423,7 @@ private fun AnimeEpisodeRow(
     resume: ResumeEntry?,
     watched: Boolean,
     current: Boolean,
+    filler: Boolean,
     onClick: () -> Unit
 ) {
     val progress = resume?.takeIf { it.durationMs > 0 }
@@ -425,7 +456,7 @@ private fun AnimeEpisodeRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val title = info?.title
             if (title != null) {
-                Text("Episode $episode", fontSize = 12.sp, color = Muted)
+                Text(if (filler) "Episode $episode · Filler" else "Episode $episode", fontSize = 12.sp, color = Muted)
                 Text(
                     title,
                     fontSize = 14.sp,
@@ -435,6 +466,7 @@ private fun AnimeEpisodeRow(
                 )
             } else {
                 Text("Episode $episode", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                if (filler) Text("Filler", fontSize = 12.sp, color = Muted)
             }
             // Without a thumbnail there is nowhere else to draw the progress.
             if (info == null) {

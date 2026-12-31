@@ -175,6 +175,9 @@ class NextEpisodeTest {
         val option = resumed(null, 4, anilistId = 9)
         assertEquals(3, PackEpisodes.next(option, NextEpisode(null, 5), PlayingTorrent(flat, 2))?.fileIdx)
         assertEquals(1, PackEpisodes.next(option, NextEpisode(null, 5), PlayingTorrent(flat, 0))?.fileIdx)
+        // Past filler, also in a pack that counts on from the season before.
+        val long = (30..40).map { f(it, "[G] Show - $it.mkv") }
+        assertEquals(37, PackEpisodes.next(option, NextEpisode(null, 7), PlayingTorrent(long, 34))?.fileIdx)
         val folders = listOf(
             f(0, "Show/Season 1/[G] Show - 05.mkv"), f(1, "Show/Season 2/[G] Show - 04.mkv"),
             f(2, "Show/Season 2/[G] Show - 05.mkv"), f(3, "Show/OAD/[G] Show OAD - 04.mkv"), f(4, "Show/OAD/[G] Show OAD - 05.mkv")

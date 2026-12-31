@@ -92,6 +92,7 @@ xdotool search --name '^Dutchman$' windowmove 0 0; sleep 1; xdotool mousemove 17
 xdotool click 3; shot remove-menu 2; xdotool key Escape; sleep 1
 click 223 535; shot removed 2
 click 40 283; shot anime 8
+xdotool search --name '^Dutchman$' windowsize 1910 1040; sleep 2; click 1820 63; sleep 2; xdotool type --delay 60 naruto; shot naruto-search 7; click 90 290; shot naruto 14; grep -h Filler app.txt
 
 echo "Taking the app down the hard way: the next start must have the report"
 kill -SEGV $PID; sleep 5

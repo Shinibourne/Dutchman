@@ -45,7 +45,9 @@ data class AnimeMedia(
     /** Only the detail query asks for these; empty for most titles. */
     val streamingEpisodes: List<AnimeStreamingEpisode> = emptyList(),
     /** coverImage.extraLarge: only for the detail hero when there is no banner. */
-    val coverXl: String? = null
+    val coverXl: String? = null,
+    /** MyAnimeList's id; only the detail query asks for it. */
+    val malId: Int? = null
 ) {
     val title: String get() = english ?: romaji ?: "Untitled"
     val allTitles: List<String> get() = (listOfNotNull(english, romaji) + synonyms).distinct()
@@ -125,6 +127,7 @@ object AniListParser {
             nextAiringAtSeconds = (next?.get("airingAt") as? Number)?.toLong(),
             startDate = date(m["startDate"] as? Map<*, *>),
             nativeTitle = text(title?.get("native")),
+            malId = int(m["idMal"]),
             streamingEpisodes = (m["streamingEpisodes"] as? List<*>).orEmpty().mapNotNull { item ->
                 val episode = item as? Map<*, *>
                 val name = text(episode?.get("title"))
@@ -315,7 +318,7 @@ class AniListClient(
         private const val NODE_FIELDS = "id type format title{english romaji} coverImage{large} startDate{year}"
 
         /** [FIELDS] plus what only the detail page shows. A second `title` selection merges with the first. */
-        private const val DETAIL_FIELDS = "$FIELDS title{native} streamingEpisodes{title thumbnail}"
+        private const val DETAIL_FIELDS = "$FIELDS idMal title{native} streamingEpisodes{title thumbnail}"
 
         /** [month] is zero-based, as in [Calendar]. */
         fun seasonOf(month: Int, year: Int): Pair<String, Int> = when (month) {

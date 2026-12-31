@@ -82,12 +82,12 @@ object AnimeDetails {
 
     /**
      * The one episode the history shows as finished: the one before "up next", or the stored one. ResumeStore
-     * drops finished episodes, so nothing is known about older ones.
+     * drops finished episodes, so nothing is known about older ones. "Up next" passes over [skipped] episodes.
      */
-    fun watchedEpisode(history: HistoryEntry?): Int? {
+    fun watchedEpisode(history: HistoryEntry?, skipped: Set<Int> = emptySet()): Int? {
         val episode = history?.episode ?: return null
         return when {
-            history.upNext -> (episode - 1).takeIf { it > 0 }
+            history.upNext -> (episode - 1 downTo 1).firstOrNull { it !in skipped }
             history.episodeFinished -> episode
             else -> null
         }
