@@ -43,6 +43,8 @@ internal fun rememberSteadyGridState(): LazyGridState {
             if (newWidth != width) {
                 val changed = width != 0
                 width = newWidth
+                // The first size can come with a place already scrolled to.
+                if (!changed) place = newPlace
                 if (changed && place != TOP) {
                     // Not in the middle of the layout that brought the new size.
                     withFrameNanos {}
