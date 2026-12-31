@@ -532,7 +532,7 @@ private fun VolumeButton(label: String, description: String, onClick: () -> Unit
     ) { Text(label, color = Parchment, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
 }
 
-/** "Up next · S1 · E3": tap plays it on the TV. While autoplay counts down it reads "Up next in 5s" with Cancel. */
+/** "Up next · S1 · E3": tap plays it on the TV. While autoplay counts down it reads "Up next in 5s" with Cancel; MainActivity plays it. */
 @Composable
 private fun UpNext(state: CastRemoteState, onPlay: (NextEpisode) -> Unit, onCancel: () -> Unit) {
     val next = state.next ?: return
@@ -544,7 +544,6 @@ private fun UpNext(state: CastRemoteState, onPlay: (NextEpisode) -> Unit, onCanc
             delay(1_000)
             remaining--
         }
-        play(next)
     }
     Row(
         modifier = Modifier
