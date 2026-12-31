@@ -50,7 +50,9 @@ import com.shinibourne.dutchman.data.debrid.DebridSession
 import com.shinibourne.dutchman.data.logs.AppLog
 import com.shinibourne.dutchman.ui.BackKey
 import com.shinibourne.dutchman.ui.navigation.Screen
+import com.shinibourne.dutchman.ui.player.PipNotice
 import com.shinibourne.dutchman.ui.navigation.titlePages
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.awt.AWTEvent
 import java.awt.Toolkit
@@ -84,6 +86,9 @@ internal class BackPress {
 }
 
 private const val OWN_FILE = "file"
+
+/** Between "ready" and the player being on screen. */
+private const val PAGE_CHANGE_MS = 500L
 
 /** The source and title of one playback; "Next" plays them again with another episode. */
 private data class PlayCall(val option: TorrentOption, val title: PlayTitle, val item: PlaybackItem, val languages: LanguagePrefs)
@@ -168,6 +173,17 @@ internal fun PcApp(
         }
     }
 
+    val page by nav.currentBackStackEntryAsState()
+    val inPlayer = page?.destination?.route == Screen.Player.route
+    // The small window is for a video, or the wait for the next episode; anything else needs the room.
+    val loading = starting && engine.state != StreamState.ERROR
+    LaunchedEffect(window.mini, inPlayer, loading) {
+        if (window.mini && !inPlayer && !loading) {
+            delay(PAGE_CHANGE_MS)
+            window.grow(stillPlaying = false)
+        }
+    }
+
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
             NavHost(
@@ -224,12 +240,12 @@ internal fun PcApp(
                     )
                 }
             }
+            if (window.mini && !inPlayer) PipNotice(null)
             SnackbarHost(notices, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 
     val update by UpdateChecker.prompt.collectAsState()
-    val page by nav.currentBackStackEntryAsState()
     // Only where nothing is playing or being picked.
     if (!starting && page?.destination?.route in listOf(Screen.Home.route, Screen.Settings.route)) update?.let { offered ->
         UpdateDialog(
@@ -246,7 +262,7 @@ internal fun PcApp(
         )
     }
 
-    if (starting) {
+    if (starting && !window.mini) {
         StreamStartDialog(
             status = engine,
             playing = call?.item?.let { CastText.title(it.libraryTitle, it.title, it.season, it.episode) },

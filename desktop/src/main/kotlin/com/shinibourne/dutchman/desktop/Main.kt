@@ -41,7 +41,6 @@ import com.shinibourne.dutchman.ui.theme.DutchmanTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toOkioPath
-import java.awt.Dimension
 import java.awt.GraphicsEnvironment
 import java.io.File
 import java.io.RandomAccessFile
@@ -87,8 +86,8 @@ fun main(args: Array<String>) {
     }
     application(exitProcessOnExit = false) {
         val state = rememberWindowState(size = DpSize(1280.dp, 800.dp), position = WindowPosition.PlatformDefault)
-        val pcWindow = remember { PcWindow(state) }
         val scope = rememberCoroutineScope()
+        val pcWindow = remember { PcWindow(state, scope) }
         var open by remember { mutableStateOf(true) }
         val back = remember { BackPress().apply { listen() } }
         Window(
@@ -106,10 +105,11 @@ fun main(args: Array<String>) {
             state = state,
             title = "Dutchman",
             icon = Bundled.icon,
+            alwaysOnTop = pcWindow.mini,
             onPreviewKeyEvent = { pcWindow.keys?.invoke(it) == true },
             onKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && back.press() }
         ) {
-            window.minimumSize = Dimension(480, 480)
+            remember { pcWindow.frame = window }
             CompositionLocalProvider(LocalUriHandler provides PcLinks) {
                 DutchmanTheme { PcApp(back, pcWindow, args.firstOrNull()) }
             }

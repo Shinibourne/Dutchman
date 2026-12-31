@@ -59,6 +59,8 @@ import com.shinibourne.dutchman.data.playback.NextEpisode
 import com.shinibourne.dutchman.ui.BackHandler
 import com.shinibourne.dutchman.ui.player.AspectMode
 import com.shinibourne.dutchman.ui.player.BackGlyph
+import com.shinibourne.dutchman.ui.player.BufferingState
+import com.shinibourne.dutchman.ui.player.PipGlyph
 import com.shinibourne.dutchman.ui.player.Glyph
 import com.shinibourne.dutchman.ui.player.PlayPauseGlyph
 import com.shinibourne.dutchman.ui.player.PlayerButton
@@ -124,6 +126,7 @@ internal fun PcControls(
     val position by backend.position.collectAsState()
     val duration by backend.duration.collectAsState()
     val playing by backend.isPlaying.collectAsState()
+    val waiting = backend.bufferingState.collectAsState().value == BufferingState.BUFFERING
     val audioTracks by backend.audioTracks.collectAsState()
     val textTracks by backend.textTracks.collectAsState()
 
@@ -184,13 +187,20 @@ internal fun PcControls(
     }
 
     fun toggleFullScreen() {
-        window.fullScreen = !window.fullScreen
+        if (window.mini) window.grow() else window.fullScreen = !window.fullScreen
+        touch()
+    }
+
+    fun toggleMini() {
+        tracksOpen = false
+        settingsOpen = false
+        if (window.mini) window.grow() else window.shrink(backend.videoRatio ?: (16f / 9f))
         touch()
     }
 
     /**
      * Space or K: play/pause. Left, Right: 10 s. Up, Down: volume. M: mute. F or F11: full screen. S: next subtitles.
-     * N: next episode. Escape is handled by the BackHandlers below.
+     * N: next episode. P: picture-in-picture. Escape is handled by the BackHandlers below.
      */
     fun handleKey(event: KeyEvent): Boolean {
         if (!enabled || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return false
@@ -203,6 +213,7 @@ internal fun PcControls(
             Key.M -> ::mute
             Key.F, Key.F11 -> ::toggleFullScreen
             Key.S -> ::nextSubtitles
+            Key.P -> ::toggleMini
             Key.N -> { { nextEpisode?.let(onNextEpisode) } }
             else -> return false
         }
@@ -222,6 +233,7 @@ internal fun PcControls(
     // The newest answers first: a panel, then full screen, then the player itself.
     BackHandler(onBack = onBack)
     BackHandler(enabled = window.fullScreen) { window.fullScreen = false }
+    BackHandler(enabled = window.mini) { window.grow() }
     BackHandler(enabled = tracksOpen || settingsOpen) {
         tracksOpen = false
         settingsOpen = false
@@ -241,6 +253,8 @@ internal fun PcControls(
             note = null
         }
     }
+    // A question or an error needs the room.
+    LaunchedEffect(enabled) { if (!enabled) window.grow() }
     if (!enabled) return
 
     val mouse = remember { arrayOf(Offset.Zero) }
@@ -274,9 +288,26 @@ internal fun PcControls(
         note?.let {
             Text(
                 it, color = Parchment, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 84.dp)
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = if (window.mini) 12.dp else 84.dp)
                     .clip(RoundedCornerShape(12.dp)).background(Background.copy(alpha = 0.8f)).padding(horizontal = 16.dp, vertical = 8.dp)
             )
+        }
+
+        if (window.mini) {
+            AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
+                MiniControls(
+                    playing, waiting, position, duration,
+                    onToggle = ::toggle,
+                    onSkip = ::skip,
+                    onSeek = {
+                        touch()
+                        backend.seekTo(it)
+                    },
+                    onDragging = { dragging = it },
+                    onGrow = ::toggleMini
+                )
+            }
+            return@Box
         }
 
         AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
@@ -343,6 +374,7 @@ internal fun PcControls(
                                 Glyph(20.dp) { u -> skipNextShape(Parchment, u) }
                             }
                         }
+                        PlayerButton(44.dp, Color.Transparent, "Picture-in-picture", ::toggleMini) { PipGlyph() }
                         PlayerButton(44.dp, Color.Transparent, "Audio and subtitles", {
                             settingsOpen = false
                             tracksOpen = true
@@ -373,6 +405,43 @@ internal fun PcControls(
         if (settingsOpen) SidePanel(onClose = { settingsOpen = false }) {
             SettingsContent(speed, onSpeedChange, aspect, onAspectChange)
         }
+    }
+}
+
+/** All there is room for in the small window. */
+@Composable
+private fun MiniControls(
+    playing: Boolean,
+    /** A spinner is in the middle. */
+    waiting: Boolean,
+    position: Long,
+    duration: Long,
+    onToggle: () -> Unit,
+    onSkip: (Long) -> Unit,
+    onSeek: (Long) -> Unit,
+    onDragging: (Boolean) -> Unit,
+    onGrow: () -> Unit
+) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))) {
+        Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
+            PlayerButton(40.dp, Color.Transparent, "Back to the big window", onGrow) { FullScreenGlyph(false) }
+        }
+        if (!waiting) Row(
+            Modifier.align(Alignment.Center),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            PlayerButton(40.dp, Color.Transparent, "Back 10 seconds", { onSkip(-TapZones.SKIP_MS) }) { SkipGlyph(false) }
+            PlayerButton(48.dp, Gold, if (playing) "Pause" else "Play", onToggle) {
+                PlayPauseGlyph(playing, OnGold, Modifier.size(22.dp))
+            }
+            PlayerButton(40.dp, Color.Transparent, "Forward 10 seconds", { onSkip(TapZones.SKIP_MS) }) { SkipGlyph(true) }
+        }
+        SeekBar(
+            positionMs = position, bufferedMs = position, durationMs = duration,
+            onSeek = onSeek, onDragging = onDragging,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(keepClicks).padding(horizontal = 12.dp)
+        )
     }
 }
 
