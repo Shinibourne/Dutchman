@@ -13,6 +13,9 @@ import com.shinibourne.dutchman.data.anime.AnimeMedia
 import com.shinibourne.dutchman.data.anime.AnimeQuery
 import com.shinibourne.dutchman.data.anime.AnimeRowKind
 import com.shinibourne.dutchman.data.anime.AnimeSourceRegistry
+import com.shinibourne.dutchman.data.anime.FillerStore
+import com.shinibourne.dutchman.data.AppStores
+import com.shinibourne.dutchman.data.settings.SettingsStore
 import com.shinibourne.dutchman.presentation.state.LoadErrors
 import com.shinibourne.dutchman.presentation.state.Section
 import com.shinibourne.dutchman.presentation.state.SourceItem
@@ -22,8 +25,10 @@ import com.shinibourne.dutchman.presentation.state.UiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -124,6 +129,8 @@ class AnimeDetailViewModel @JvmOverloads constructor(
     private val client: AniListClient = AniListClient.shared,
     private val mapping: AnimeMappingStore = AnimeMappingStore.get(AppConfig.filesDir),
     private val sources: AnimeSourceRegistry = AnimeSourceRegistry(),
+    private val fillerStore: FillerStore = FillerStore.shared,
+    private val settings: SettingsStore = AppStores.settings,
     private val sourceRanker: SourceRanker = SourceRanker()
 ) : ViewModel() {
 
@@ -146,6 +153,25 @@ class AnimeDetailViewModel @JvmOverloads constructor(
     private var streamJob: Job? = null
 
     val sourceProbe = SourceProbeCoordinator(viewModelScope)
+
+    /** Empty until it is known, and for an anime without any. */
+    private val _filler = MutableStateFlow<Set<Int>>(emptySet())
+    val filler: StateFlow<Set<Int>> = _filler.asStateFlow()
+
+    val hideFiller: StateFlow<Boolean> = settings.hideFiller.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** The episodes that are neither listed nor played next. */
+    val skipped: Set<Int> get() = if (hideFiller.value) filler.value else emptySet()
+
+    fun setHideFiller(on: Boolean) {
+        viewModelScope.launch { settings.setHideFiller(on) }
+    }
+
+    private fun loadFiller(anime: AnimeMedia) {
+        // Short seasons have none, and Tenrai is free: it isn't asked without need.
+        val malId = anime.malId?.takeIf { !anime.isMovie && anime.episodeCount > MIN_EPISODES } ?: return
+        viewModelScope.launch { _filler.value = fillerStore.of(malId, airing = anime.nextAiringEpisode != null) }
+    }
 
     private val _related = MutableStateFlow<Section<List<AnimeRelated>>>(Section.Loading)
     val related: StateFlow<Section<List<AnimeRelated>>> = _related.asStateFlow()
@@ -177,6 +203,7 @@ class AnimeDetailViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             val fallback = "Failed to load anime details"
             load(_detail, fallback, { LoadErrors.message(it, "AniList", fallback) }) { client.detail(anilistId) }
+            (_detail.value as? UiState.Success)?.let { loadFiller(it.data) }
         }
     }
 
@@ -192,5 +219,9 @@ class AnimeDetailViewModel @JvmOverloads constructor(
                 items
             }
         }
+    }
+
+    private companion object {
+        const val MIN_EPISODES = 14
     }
 }

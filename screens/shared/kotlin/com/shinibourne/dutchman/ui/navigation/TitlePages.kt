@@ -223,7 +223,7 @@ fun NavGraphBuilder.titlePages(
                 anilistId = viewModel.anilistId,
                 libraryTitle = anime?.title,
                 posterUrl = anime?.cover,
-                guide = anime?.let(::animeGuide),
+                guide = anime?.let { animeGuide(it, viewModel.skipped) },
                 backdropUrl = anime?.banner
             )
         }
@@ -259,13 +259,14 @@ private fun tvGuide(show: TvShowDto, loaded: Map<Int, UiState<List<TmdbEpisodeDt
         }.toMap()
     )
 
-/** AniList's episode count for [anime], plus the names of its streaming episodes where AniList lists them. */
-private fun animeGuide(anime: AnimeMedia): EpisodeGuide =
+/** AniList's episode count for [anime], the names of its streaming episodes where it lists them, and what to [skip]. */
+private fun animeGuide(anime: AnimeMedia, skip: Set<Int>): EpisodeGuide =
     EpisodeGuide.Anime(
         episodeCount = anime.episodes,
         titles = AnimeDetails.streamingByNumber(anime.streamingEpisodes)
             .mapNotNull { (number, info) -> info.title?.let { number to it } }
-            .toMap()
+            .toMap(),
+        skip = skip
     )
 
 /** Pops [owner]'s screen once; [beforePop] runs only when it does. See [canPop]. */

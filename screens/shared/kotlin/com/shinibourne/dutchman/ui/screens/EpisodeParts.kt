@@ -126,6 +126,7 @@ internal fun EpisodeGridRow(
     current: Int?,
     watched: Int?,
     resumes: Map<Int?, ResumeEntry>,
+    filler: Set<Int> = emptySet(),
     onClick: (Int) -> Unit
 ) {
     Row(
@@ -135,7 +136,7 @@ internal fun EpisodeGridRow(
         for (episode in episodes) {
             val progress = resumes[episode]?.takeIf { it.durationMs > 0 }
                 ?.let { (it.positionMs.toFloat() / it.durationMs).coerceIn(0f, 1f) }
-            EpisodeTile(episode, episode == current, episode == watched, progress, Modifier.weight(1f)) { onClick(episode) }
+            EpisodeTile(episode, episode == current, episode == watched, episode in filler, progress, Modifier.weight(1f)) { onClick(episode) }
         }
         repeat(columns - episodes.size) { Spacer(Modifier.weight(1f)) }
     }
@@ -146,6 +147,7 @@ private fun EpisodeTile(
     episode: Int,
     current: Boolean,
     watched: Boolean,
+    filler: Boolean,
     progress: Float?,
     modifier: Modifier,
     onClick: () -> Unit
@@ -159,7 +161,7 @@ private fun EpisodeTile(
             .border(1.dp, if (current) Gold else Color.Transparent, shape)
             .clickable(onClick = onClick)
             .clearAndSetSemantics {
-                contentDescription = "Episode $episode" + if (watched) ", watched" else ""
+                contentDescription = "Episode $episode" + (if (filler) ", filler" else "") + (if (watched) ", watched" else "")
                 onClick { onClick(); true }
             },
         contentAlignment = Alignment.Center
@@ -174,6 +176,9 @@ private fun EpisodeTile(
                 else -> Parchment
             }
         )
+        if (filler) {
+            Text("Filler", fontSize = 9.sp, lineHeight = 9.sp, color = Muted, modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
+        }
         // Inside the rounded corners, and never too short to see.
         progress?.let {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 5.dp)) {

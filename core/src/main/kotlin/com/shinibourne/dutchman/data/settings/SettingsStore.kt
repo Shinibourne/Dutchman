@@ -33,6 +33,13 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[AUTOPLAY_NEXT_KEY] = on }
     }
 
+    /** "Hide filler" on the anime pages: off until turned on, for every anime. */
+    val hideFiller: Flow<Boolean> = dataStore.data.map { it[HIDE_FILLER_KEY] ?: false }
+
+    suspend fun setHideFiller(on: Boolean) {
+        dataStore.edit { it[HIDE_FILLER_KEY] = on }
+    }
+
     val preferredQuality: Flow<QualityPreference> =
         dataStore.data.map { QualityPreference.fromStored(it[QUALITY_KEY]) }
 
@@ -103,6 +110,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         private val PLAYER_MODE_KEY = stringPreferencesKey("player_mode")
         private val AUTOPLAY_NEXT_KEY = booleanPreferencesKey("autoplay_next")
 
+        private val HIDE_FILLER_KEY = booleanPreferencesKey("hide_filler")
         private val QUALITY_KEY = stringPreferencesKey("preferred_quality")
         private val AUDIO_LANGUAGE_KEY = stringPreferencesKey("audio_language")
         private val SUBTITLE_LANGUAGE_KEY = stringPreferencesKey("subtitle_language")

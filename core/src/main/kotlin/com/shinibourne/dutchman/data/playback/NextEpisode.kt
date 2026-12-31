@@ -37,11 +37,15 @@ object NextEpisodes {
         return following?.let { NextEpisode(it.season, 1) }
     }
 
-    /** Anime: E+1 up to [count], the AniList episode count. A null or zero count (unknown) allows E+1. */
-    fun anime(episode: Int, count: Int?): NextEpisode? {
+    /**
+     * Anime: the first after E that is not in [skip], up to [count], the AniList episode count. A null or zero count
+     * (unknown) allows any.
+     */
+    fun anime(episode: Int, count: Int?, skip: Set<Int> = emptySet()): NextEpisode? {
         if (episode <= 0) return null
-        if (count != null && count > 0 && episode >= count) return null
-        return NextEpisode(null, episode + 1)
+        val next = generateSequence(episode + 1) { it + 1 }.first { it !in skip }
+        if (count != null && count > 0 && next > count) return null
+        return NextEpisode(null, next)
     }
 }
 
@@ -65,13 +69,14 @@ sealed interface EpisodeGuide {
             if (season == null || episode == null) null else titles[season to episode]
     }
 
-    /** [titles] maps the episode number to its AniList streaming-episode name. */
+    /** [titles] maps the episode number to its AniList streaming-episode name; [skip] is the filler nobody wants. */
     data class Anime(
         val episodeCount: Int?,
-        val titles: Map<Int, String> = emptyMap()
+        val titles: Map<Int, String> = emptyMap(),
+        val skip: Set<Int> = emptySet()
     ) : EpisodeGuide {
         override fun after(season: Int?, episode: Int?): NextEpisode? =
-            if (episode == null) null else NextEpisodes.anime(episode, episodeCount)
+            if (episode == null) null else NextEpisodes.anime(episode, episodeCount, skip)
 
         override fun episodeTitle(season: Int?, episode: Int?): String? =
             if (episode == null) null else titles[episode]
@@ -102,23 +107,29 @@ object PackEpisodes {
         if (target.isTv) return same.takeIf { contains(torrent.files, target) }
         val file = torrent.files.firstOrNull { it.index == torrent.index }
             ?: return same.takeIf { contains(torrent.files, target) }
-        following(torrent.files, file, next)?.let { return same.copy(fileIdx = it.index) }
+        following(torrent.files, file, before?.episode, next)?.let { return same.copy(fileIdx = it.index) }
         // A resumed anime doesn't know its season, and a pack can hold several: the file that plays does.
         val seasoned = target.copy(season = target.season ?: AnimeNameParser.parse(file.path).season)
         return same.copy(target = seasoned).takeIf { contains(torrent.files, seasoned) }
     }
 
-    /** The file after [file] by its number: of the same folder, season and kind (an OVA is followed by an OVA). */
-    private fun following(files: List<TorrentFileEntry>, file: TorrentFileEntry, next: NextEpisode): TorrentFileEntry? {
+    /**
+     * The file that is as far after [file] as [next] is after [playing]: one, or more past filler. A file can count on
+     * from the season before, so its own number is what is added to. Of the same folder, season and kind (an OVA is followed by an OVA).
+     */
+    private fun following(
+        files: List<TorrentFileEntry>, file: TorrentFileEntry, playing: Int?, next: NextEpisode
+    ): TorrentFileEntry? {
         val now = AnimeNameParser.parse(file.path)
         val episode = now.episodes?.takeIf { it.first == it.last }?.first ?: return null
         if (next.season != null && next.episode != episode + 1) return null
+        val steps = if (next.season != null || playing == null) 1 else (next.episode - playing).coerceAtLeast(1)
         fun folder(path: String) = path.substringBeforeLast('/', "")
         return files
             .filter { FileSelector.isVideo(it.path) && !FileSelector.isPadFile(it.path) && folder(it.path) == folder(file.path) }
             .map { it to AnimeNameParser.parse(it.path) }
             .filter { (_, name) ->
-                name.episodes?.first == episode + 1 && name.season == now.season && name.isExtra == now.isExtra &&
+                name.episodes?.first == episode + steps && name.season == now.season && name.isExtra == now.isExtra &&
                     name.title.equals(now.title, ignoreCase = true)
             }
             .maxByOrNull { it.first.size }?.first

@@ -75,7 +75,8 @@ internal class EpisodeCard(
     val current: Boolean = false,
     val watched: Boolean = false,
     /** Why it can't be watched yet. */
-    val upcoming: String? = null
+    val upcoming: String? = null,
+    val filler: Boolean = false
 )
 
 /** One row of cards, all as tall as the tallest; the last row keeps its cards the same width. */
@@ -110,7 +111,7 @@ private fun CardTile(card: EpisodeCard, modifier: Modifier, onClick: () -> Unit)
         }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             val number = "Episode ${card.number}"
-            val small = listOfNotNull(number.takeIf { card.name != null }, card.length, "Watched".takeIf { card.watched })
+            val small = listOfNotNull(number.takeIf { card.name != null }, card.length, "Filler".takeIf { card.filler }, "Watched".takeIf { card.watched })
             if (small.isNotEmpty()) Text(small.joinToString(" · "), fontSize = 12.sp, color = Muted)
             Text(
                 card.name ?: number,
