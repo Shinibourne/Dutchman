@@ -35,7 +35,12 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
-      - run: chmod +x gradlew && ./gradlew :desktop:test :desktop:copyTorrentNatives
+      - name: Test, with a real password store
+        run: |
+          (sudo apt-get update -q; sudo apt-get install -yq gnome-keyring libsecret-tools dbus-daemon) >/dev/null 2>&1
+          chmod +x gradlew
+          export REAL_WALLET=1
+          dbus-run-session -- bash -c 'echo -n test | gnome-keyring-daemon --unlock --components=secrets >/dev/null; ./gradlew :desktop:test :desktop:copyTorrentNatives'
       - name: Get VLC
         run: docker run --rm -v "$PWD:/w" -w /w debian:bookworm desktop/scripts/vlc-linux.sh /w/desktop/build/appResources/linux-x64/vlc
       - run: ./gradlew :desktop:createDistributable
@@ -62,7 +67,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
-      - run: ./gradlew :desktop:copyTorrentNatives
+      - run: ./gradlew :desktop:test :desktop:copyTorrentNatives
       - name: Get VLC
         run: |
           V=3.0.21

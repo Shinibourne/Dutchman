@@ -22,7 +22,9 @@ import com.shinibourne.dutchman.data.torrent.StreamState
 import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import com.shinibourne.dutchman.ui.navigation.PlayTitle
 import com.shinibourne.dutchman.ui.navigation.popFrom
+import com.shinibourne.dutchman.data.update.UpdateChecker
 import com.shinibourne.dutchman.ui.screens.StreamStartDialog
+import com.shinibourne.dutchman.ui.screens.UpdateDialog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
@@ -42,6 +44,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.shinibourne.dutchman.data.debrid.DebridSession
 import com.shinibourne.dutchman.data.logs.AppLog
@@ -110,6 +113,7 @@ internal fun PcApp(
         onDispose { back.goBack = { false } }
     }
     LaunchedEffect(Unit) { DebridSession.notices.collect { notices.showSnackbar(it) } }
+    LaunchedEffect(Unit) { UpdateChecker.checkDaily() }
     LaunchedEffect(openFile) { if (openFile != null) nav.navigate(Screen.Player.createRoute(OWN_FILE)) }
 
     fun play(option: TorrentOption, title: PlayTitle) {
@@ -222,6 +226,24 @@ internal fun PcApp(
             }
             SnackbarHost(notices, modifier = Modifier.align(Alignment.BottomCenter))
         }
+    }
+
+    val update by UpdateChecker.prompt.collectAsState()
+    val page by nav.currentBackStackEntryAsState()
+    // Only where nothing is playing or being picked.
+    if (!starting && page?.destination?.route in listOf(Screen.Home.route, Screen.Settings.route)) update?.let { offered ->
+        UpdateDialog(
+            update = offered,
+            onDownload = {
+                // Stays on offer until it is installed: the download may fail.
+                UpdateChecker.close()
+                PcLinks.openUri(offered.url)
+            },
+            onLater = {
+                UpdateChecker.close()
+                scope.launch { AppStores.settings.setUpdateDismissed(offered.version) }
+            }
+        )
     }
 
     if (starting) {

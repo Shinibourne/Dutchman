@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.shinibourne.dutchman.data.update.Update
 
-/** A newer version is out. The download runs in the browser; Android then asks before installing it. */
+/** A newer version is out. The download runs in the browser. */
 @Composable
 fun UpdateDialog(update: Update, onDownload: () -> Unit, onLater: () -> Unit) {
     AlertDialog(
