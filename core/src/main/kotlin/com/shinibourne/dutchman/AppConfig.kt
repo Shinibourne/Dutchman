@@ -32,7 +32,7 @@ object AppConfig {
     @Volatile
     var commit: String = ""
 
-    /** The kinds of processor the device runs, best first ("arm64-v8a"): picks the file an update links to. */
+    /** What the device runs, best first: "arm64-v8a", or "linux-x64" on a PC. Picks the file an update links to. */
     @Volatile
     var abis: List<String> = emptyList()
 

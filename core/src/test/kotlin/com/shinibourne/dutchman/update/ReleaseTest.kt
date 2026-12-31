@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.update
 
+import com.shinibourne.dutchman.data.update.AssetDto
 import com.shinibourne.dutchman.data.update.GitLabReleaseDto
 import com.shinibourne.dutchman.data.update.Release
 import com.shinibourne.dutchman.data.update.ReleaseDto
@@ -40,6 +41,16 @@ class ReleaseTest {
 
     @Test fun fallsBackToThePage() {
         assertEquals("$base/tag/v1.10.0", Release.update(dto, "0.4.0", listOf("x86"), "github.com")?.url)
+    }
+
+    @Test fun aPcGetsItsOwnFileOrNothing() {
+        assertNull(Release.update(dto, "0.4.0", listOf("linux-x64"), "github.com", orPage = false))
+        val files = listOf("windows-x64.exe", "linux-x64.tar.gz.sha256", "linux-x64.tar.gz")
+            .map { AssetDto("dutchman-1.10.0-$it", "$base/download/v1.10.0/$it") }
+        val both = dto.copy(assets = dto.assets.orEmpty() + files)
+        fun url(system: String) = Release.update(both, "0.4.0", listOf(system), "github.com", orPage = false)?.url
+        assertEquals("$base/download/v1.10.0/linux-x64.tar.gz", url("linux-x64"))
+        assertEquals("$base/download/v1.10.0/windows-x64.exe", url("windows-x64"))
     }
 
     @Test fun nothingWhenUpToDateOrLinkedElsewhere() {

@@ -30,7 +30,7 @@ data class GitLabReleaseDto(
     fun toRelease() = ReleaseDto(tag, pages?.self, description, assets?.links?.map { AssetDto(it.name, it.url) })
 }
 
-/** A published version newer than the installed one. [url] opens in the browser: the APK for this phone, or the page. */
+/** A published version newer than the installed one. [url] opens in the browser: the file for this device, or the page. */
 data class Update(val version: String, val notes: String, val url: String)
 
 object Release {
@@ -49,16 +49,24 @@ object Release {
         return false
     }
 
-    /** The update [dto] offers over [installed], or null. [host] is the site asked: links elsewhere are not opened. */
-    fun update(dto: ReleaseDto, installed: String, abis: List<String>, host: String): Update? {
+    /**
+     * The update [dto] offers over [installed], or null. [host] is the site asked: links elsewhere are not opened.
+     * Without a file for any of [abis] it is the release's page, or nothing when [orPage] is off: a release can be for
+     * phones alone.
+     */
+    fun update(dto: ReleaseDto, installed: String, abis: List<String>, host: String, orPage: Boolean = true): Update? {
         val tag = dto.tag ?: return null
         if (!isNewer(tag, installed)) return null
-        val apk = abis.firstNotNullOfOrNull { abi ->
-            dto.assets.orEmpty().firstOrNull { it.name.orEmpty().endsWith("-$abi.apk") && trusted(it.url, host) }?.url
+        val file = abis.firstNotNullOfOrNull { abi ->
+            dto.assets.orEmpty().firstOrNull { isFor(it.name.orEmpty(), abi) && trusted(it.url, host) }?.url
         }
-        val url = apk ?: dto.page?.takeIf { trusted(it, host) } ?: return null
+        val url = file ?: dto.page?.takeIf { orPage && trusted(it, host) } ?: return null
         return Update(parse(tag)!!.joinToString("."), notes(dto.body.orEmpty()), url)
     }
+
+    /** "dutchman-1.2.0-arm64-v8a.apk", "dutchman-1.3.0-windows-x64.exe"; not a checksum or signature of one. */
+    private fun isFor(name: String, abi: String): Boolean =
+        "-$abi." in name && listOf(".sha256", ".sig", ".asc").none(name::endsWith)
 
     /** What's new, as plain text: the part above the first "---" line (below it: which file to download). */
     fun notes(body: String): String = body.replace("\r\n", "\n").lines()

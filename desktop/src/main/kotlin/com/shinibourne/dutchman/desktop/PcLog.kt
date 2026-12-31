@@ -22,7 +22,12 @@ internal object PcLog {
 
     /** Exact values to leave out. */
     @Volatile
-    var secrets: List<String> = emptyList()
+    private var secrets: Set<String> = emptySet()
+
+    @Synchronized
+    fun hide(secret: String) {
+        secrets = secrets + secret
+    }
 
     /** Call once, when no other copy of the app runs. */
     fun start(vararg header: String) {
@@ -58,7 +63,7 @@ internal object PcLog {
         runCatching { if (now.length() < MAX_BYTES) now.appendText("${LocalDateTime.now()} ${redact(text)}\n") }
     }
 
-    private fun redact(text: String) = text.lines().joinToString("\n") { LogRedactor.redact(it, secrets) }
+    private fun redact(text: String) = text.lines().joinToString("\n") { LogRedactor.redact(it, secrets.toList()) }
 
     /** Java writes it where the app was started, or among the temporary files. */
     private fun addJavaReport() {

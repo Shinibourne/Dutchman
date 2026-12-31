@@ -86,7 +86,7 @@ object UpdateChecker {
                         if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
                         val dto = source.read(response.body!!.source()) ?: throw IOException("empty answer")
                         val update = Release.update(
-                            dto, AppConfig.version, AppConfig.abis, source.host
+                            dto, AppConfig.version, AppConfig.abis, source.host, orPage = AppConfig.phone
                         )
                         return@withContext update?.let { UpdateResult.Available(it) } ?: UpdateResult.UpToDate
                     }

@@ -124,7 +124,7 @@ private fun setUp() {
         resources.resolve("skiko").takeIf { it.isDirectory }?.let { System.setProperty("skiko.library.path", it.path) }
     }
     AppConfig.tmdbApiKey = Bundled.build.getProperty("tmdbApiKey")
-    PcLog.secrets = listOf(AppConfig.tmdbApiKey)
+    PcLog.hide(AppConfig.tmdbApiKey)
     AppLog.sink = PcLog::add
     AppConfig.phone = false
     AppConfig.version = Bundled.build.getProperty("version")
@@ -132,6 +132,8 @@ private fun setUp() {
     AppConfig.commit = Bundled.build.getProperty("commit")
     AppLog.i("Main", "Dutchman ${AppConfig.version} for PC, commit ${AppConfig.commit}")
     AppConfig.buildType = "PC test"
+    AppConfig.abis = listOf(if (onWindows) "windows-x64" else "linux-x64")
+    AppConfig.keyCipher = PcKeyCipher
     AppConfig.cacheDir = Folders.cache
     AppConfig.filesDir = Folders.data
     AppConfig.openAsset = Bundled::open
