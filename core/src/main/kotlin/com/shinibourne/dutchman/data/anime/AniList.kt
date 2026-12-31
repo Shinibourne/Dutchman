@@ -1,13 +1,19 @@
 package com.shinibourne.dutchman.data.anime
 
+import com.shinibourne.dutchman.AppConfig
+import com.shinibourne.dutchman.data.logs.AppLog
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.io.IOException
 import java.util.Calendar
 
@@ -172,11 +178,15 @@ object AniListParser {
     }
 }
 
-/** AniList GraphQL client: 10 minute in-memory cache, waits out HTTP 429 using Retry-After. */
+/**
+ * AniList GraphQL client: 10 minute in-memory cache, waits out HTTP 429 using Retry-After.
+ * The last home page is also kept in [homeFile], to show at once while a new one loads.
+ */
 class AniListClient(
     private val post: suspend (String) -> HttpResult = ::defaultPost,
     private val now: () -> Long = System::currentTimeMillis,
-    private val sleep: suspend (Long) -> Unit = { delay(it) }
+    private val sleep: suspend (Long) -> Unit = { delay(it) },
+    private val homeFile: File? = null
 ) {
     private val cache = HashMap<String, Pair<Long, String>>()
     /** Related and recommended anime by id for the whole session. */
@@ -191,7 +201,29 @@ class AniListClient(
             "trending:Page(perPage:$ROW_PAGE_SIZE){media(type:ANIME,isAdult:false,sort:TRENDING_DESC){$FIELDS}}" +
             "season:Page(perPage:$ROW_PAGE_SIZE){media(type:ANIME,isAdult:false,season:\$season,seasonYear:\$year,sort:POPULARITY_DESC){$FIELDS}}" +
             "popular:Page(perPage:$ROW_PAGE_SIZE){media(type:ANIME,isAdult:false,sort:POPULARITY_DESC){$FIELDS}}}"
-        return AniListParser.home(request(query, mapOf("season" to season, "year" to year)))
+        val json = request(query, mapOf("season" to season, "year" to year))
+        return AniListParser.home(json).also { if (it.trending.isNotEmpty()) saveHome(json) }
+    }
+
+    /** The home page of last time; null when there is none, or it is too old to be worth showing. */
+    suspend fun savedHome(): AnimeHome? = withContext(Dispatchers.IO) {
+        val file = homeFile?.takeIf { it.isFile && now() - it.lastModified() < SAVED_HOME_MS } ?: return@withContext null
+        runCatching { AniListParser.home(file.readText()) }.getOrNull()?.takeIf { it.trending.isNotEmpty() }
+    }
+
+    private suspend fun saveHome(json: String) = withContext(Dispatchers.IO) {
+        val file = homeFile ?: return@withContext
+        runCatching {
+            file.parentFile?.mkdirs()
+            // Written next to it first: a half-written page must never replace a whole one.
+            val part = File(file.path + ".part")
+            part.writeText(json)
+            if (!part.renameTo(file)) {
+                file.writeText(json)
+                part.delete()
+            }
+        }.onFailure { AppLog.w(TAG, "The home page could not be saved: ${it.message}") }
+        Unit
     }
 
     /** Page [page] (from 1; page 1 is what [home] shows) of one home row's query. */
@@ -248,7 +280,17 @@ class AniListClient(
         }
         var attempt = 0
         while (true) {
-            val result = post(body)
+            val started = System.nanoTime()
+            fun took() = (System.nanoTime() - started) / 1_000_000
+            val result = try {
+                post(body)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w(TAG, "No answer after ${took()} ms: ${e.javaClass.simpleName}: ${e.message}")
+                throw e
+            }
+            AppLog.i(TAG, "HTTP ${result.code} in ${took()} ms" + (result.retryAfterSeconds?.let { ", asks to wait $it s" } ?: ""))
             if (result.code == 429 && attempt++ < MAX_RETRIES) {
                 sleep((result.retryAfterSeconds ?: 60L).coerceIn(1L, 90L) * 1000)
                 continue
@@ -264,6 +306,8 @@ class AniListClient(
         private const val URL = "https://graphql.anilist.co"
         private const val CACHE_MS = 10 * 60 * 1000L
         private const val MAX_RETRIES = 2
+        private const val SAVED_HOME_MS = 14 * 24 * 60 * 60 * 1000L
+        private const val TAG = "AniList"
         private const val FIELDS = "id title{english romaji} synonyms coverImage{extraLarge large} bannerImage " +
             "description genres averageScore format episodes duration status startDate{year month day} nextAiringEpisode{episode airingAt}"
 
@@ -289,6 +333,8 @@ class AniListClient(
                     .build()
             )
 
-        val shared: AniListClient by lazy { AniListClient() }
+        val shared: AniListClient by lazy {
+            AniListClient(homeFile = File(AppConfig.cacheDir, "anime-home.json"))
+        }
     }
 }

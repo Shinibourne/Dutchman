@@ -78,6 +78,27 @@ class AnimeDataTest {
         assertEquals(3, calls)
     }
 
+    @Test fun theLastHomePageIsKeptForTheNextStart() = runTest {
+        val file = java.io.File.createTempFile("anime", ".json").apply { delete() }
+        try {
+            val page = """{"data":{"trending":{"media":[$media]},"season":{"media":[]},"popular":{"media":[]}}}"""
+            assertNull(AniListClient(homeFile = file).savedHome())
+            AniListClient(post = { HttpResult(200, page) }, homeFile = file).home()
+            val offline = AniListClient(post = { throw IOException("offline") }, homeFile = file)
+            assertEquals(listOf(154587), offline.savedHome()?.trending?.map { it.id })
+            val muchLater = AniListClient(now = { System.currentTimeMillis() + 15 * 24 * 60 * 60 * 1000L }, homeFile = file)
+            assertNull(muchLater.savedHome())
+            // An empty answer does not replace a good page.
+            val empty = """{"data":{"trending":{"media":[]},"season":{"media":[]},"popular":{"media":[]}}}"""
+            AniListClient(post = { HttpResult(200, empty) }, homeFile = file).home()
+            assertEquals(1, offline.savedHome()?.trending?.size)
+            file.writeText("{broken")
+            assertNull(offline.savedHome())
+        } finally {
+            file.delete()
+        }
+    }
+
     @Test fun fribbMapping() {
         val json = """[
           {"anidb_id":1,"anilist_id":290,"kitsu_id":265,"imdb_id":["tt0286390"],"themoviedb_id":{"tv":26209},

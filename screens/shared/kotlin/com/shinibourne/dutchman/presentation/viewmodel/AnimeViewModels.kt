@@ -53,8 +53,7 @@ data class AnimeRowState(
     val error: String? = null
 )
 
-class AnimeHomeViewModel : ViewModel() {
-    private val client = AniListClient.shared
+class AnimeHomeViewModel(private val client: AniListClient = AniListClient.shared) : ViewModel() {
 
     private val _rows = MutableStateFlow<Map<AnimeRowKind, AnimeRowState>>(emptyMap())
     val rows: StateFlow<Map<AnimeRowKind, AnimeRowState>> = _rows.asStateFlow()
@@ -67,18 +66,33 @@ class AnimeHomeViewModel : ViewModel() {
         loadHome()
     }
 
+    /** Shows the page of last time, if there is one, until the new one is here. It stays when that fails. */
     fun loadHome() {
         rowJobs.values.forEach { it.cancel() }
         viewModelScope.launch {
-            load(_home, "Failed to load anime") {
-                client.home().also { home ->
-                    _rows.value = AnimeRowKind.entries.associateWith { row ->
-                        val items = row.of(home)
-                        AnimeRowState(items, hasMore = items.size >= AniListClient.ROW_PAGE_SIZE)
-                    }
-                }
+            _home.value = UiState.Loading
+            val saved = client.savedHome()
+            if (saved != null) show(saved)
+            try {
+                show(client.home())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (saved == null) _home.value = UiState.Error(e.localizedMessage ?: "Failed to load anime")
             }
         }
+    }
+
+    private fun show(home: AnimeHome) {
+        _rows.update { before ->
+            AnimeRowKind.entries.associateWith { row ->
+                val items = row.of(home)
+                // A row that has been scrolled past its first page meanwhile stays as it is.
+                before[row]?.takeIf { it.page > 1 || it.loading }
+                    ?: AnimeRowState(items, hasMore = items.size >= AniListClient.ROW_PAGE_SIZE)
+            }
+        }
+        _home.value = UiState.Success(home)
     }
 
     /** Loads the next page of [row]; does nothing while one is loading or after the last. Also the retry. */
