@@ -10,7 +10,7 @@
 **PC controls**
 - Space: play or pause. Left and right: 10 seconds. Up and down: volume
 - F: full screen. P: picture-in-picture. M: mute. S: subtitles. N: next episode. Esc: back
-- The full list is on [Dutchman's GitHub page](https://github.com/Shinibourne/Dutchman#pc-controls)
+- The full list is on Dutchman's GitHub page
 
 **Also**
 - The time on the Resume button is no longer cut off on phones
