@@ -3,6 +3,7 @@ package com.shinibourne.dutchman.torrent
 import com.shinibourne.dutchman.data.torrent.StreamPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
