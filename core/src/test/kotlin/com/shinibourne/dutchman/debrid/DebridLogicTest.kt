@@ -32,6 +32,23 @@ class DebridLogicTest {
         assertNull(DebridFiles.pick(listOf(file(0, "a.txt")), null, null))
     }
 
+    /** TorBox numbered a big pack its own way: the index of the episode was an extra there. */
+    @Test fun anExtraIsNotTakenForTheEpisode() {
+        val pack = listOf(
+            file(7, "Show/Extras/Making of the Song.mkv"), file(8, "Show/Season 5/Show S05E38.mkv"), file(9, "Show/Season 5/Show S05E39.mkv")
+        )
+        val wanted = EpisodeTarget(38, 5, isTv = true)
+        assertEquals(8, DebridFiles.pick(pack, 7, wanted)?.id)
+        assertEquals(8, DebridFiles.pick(pack, 9, wanted)?.id)
+        assertEquals(8, DebridFiles.pick(pack, 8, wanted)?.id)
+        // Nothing else names it: the index is all there is.
+        assertEquals(7, DebridFiles.pick(pack, 7, EpisodeTarget(50, 5, isTv = true))?.id)
+        val anime = listOf(file(0, "A/Menu.mkv"), file(1, "A/[G] Show - 04.mkv"), file(2, "A/[G] Show - 29.mkv"))
+        assertEquals(1, DebridFiles.pick(anime, 0, EpisodeTarget(4))?.id)
+        // Numbered on from the season before: the index knows better than the number.
+        assertEquals(2, DebridFiles.pick(anime, 2, EpisodeTarget(4))?.id)
+    }
+
     @Test fun movieTakesTheLargestVideoWhateverTheIndex() {
         val files = listOf(
             DebridFile(0, "M/Sample.mkv", "Sample.mkv", 40L * 1024 * 1024),
