@@ -53,6 +53,7 @@ object TorrentEngine {
     const val METADATA_TIMEOUT_MS = 60_000L
     const val UPLOAD_LIMIT_BPS = 100 * 1024
     private const val JUMP_SETTLE_MS = 1_000L
+    private const val LEFT_BEHIND_MS = 20_000L
 
     /** A blocked read counts as a stall only after this long, so short waits don't flash the overlay. */
     private const val STALL_AFTER_MS = 1_000L
@@ -201,6 +202,9 @@ object TorrentEngine {
         var seekStartedNanos = 0L
         /** The viewer's latest jump, until the engine has looked at it. */
         @Volatile var jump: Jump? = null
+        /** After a jump to the start: the pieces the player is expected at. See [moveTo]. Guarded by [planLock]. */
+        var expected: IntRange? = null
+        var expectedSinceNanos = 0L
         /** Resume target pieces, kept TOP while the player reads header/index, until its first seek. Guarded by [planLock]. */
         var resumePieces: List<Int> = emptyList()
         /** Engine-loop only: FINISHED self-heal in progress (0 = none): when it resumed and the counts before it. */
@@ -514,6 +518,7 @@ object TorrentEngine {
     /** The viewer went to [positionMs]; the reads that follow don't always tell (see [StreamPlan.jumpTarget]). */
     fun jumpedTo(positionMs: Long, durationMs: Long) {
         val run = synchronized(lifecycleLock) { current } ?: return
+        synchronized(run.planLock) { run.expected = null }
         run.jump = if (positionMs <= 0) Jump(0L)
         else StreamPlan.resumeOffset(run.fileSize, positionMs, durationMs)?.let { Jump(it) }
     }
@@ -529,7 +534,22 @@ object TorrentEngine {
         ) { handle.havePiece(it) } ?: return
         AppLog.i(TAG, "Back at the start: fetching on from piece $target")
         val offset = (target.toLong() * run.pieceLength - run.fileStartInTorrent).coerceIn(0L, run.fileSize - 1)
-        moveTo(run, handle, offset, target)
+        synchronized(run.planLock) {
+            run.expected = pieceOf(run, jump.offset)..target + run.windowPieces
+            run.expectedSinceNanos = System.nanoTime()
+        }
+        moveTo(run, handle, offset, target, fromPlayer = false)
+    }
+
+    /**
+     * A player that waits for data when the viewer jumps finishes that read first, and connects again for it when it is
+     * cut off. Such a read is served, but must not take the window back. Call under planLock.
+     */
+    private fun leftBehind(run: Run, first: Int): Boolean {
+        val expected = run.expected ?: return false
+        val over = first in expected || (System.nanoTime() - run.expectedSinceNanos) / 1_000_000 > LEFT_BEHIND_MS
+        if (over) run.expected = null
+        return !over && first !in run.startupSet
     }
 
     /** Where a TV can fetch the current run's stream. [host] is this phone's Wi-Fi address. */
@@ -1106,8 +1126,9 @@ object TorrentEngine {
      * piece TOP with deadline 300 ms, the rest of the new window IGNORE (deferred) and prefetch paused until the
      * target is present.
      */
-    private fun moveTo(run: Run, handle: TorrentHandle, offset: Long, first: Int) {
+    private fun moveTo(run: Run, handle: TorrentHandle, offset: Long, first: Int, fromPlayer: Boolean = true) {
         val seeked = synchronized(run.planLock) {
+            if (fromPlayer && leftBehind(run, first)) return@synchronized false
             val oldWindow = run.window
             val have = { p: Int -> handle.havePiece(p) }
             if (!StreamPlan.movesPlayhead(oldWindow, first, run.startupSet, have)) return@synchronized false
