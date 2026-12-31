@@ -95,12 +95,11 @@ internal class PcWindow(private val state: WindowState, private val scope: Corou
         inTurn {
             bigSize?.let { state.size = it }
             bigPosition?.let { state.position = it }
+            delay(SETTLE_MS)
+            // Only now: on a window that is still small it would be a resize of its own, which wins.
             frame?.minimumSize = SMALLEST
             val placement = if (bigPlacement == WindowPlacement.Fullscreen && !stillPlaying) before else bigPlacement
-            if (placement != WindowPlacement.Floating) {
-                delay(SETTLE_MS)
-                state.placement = placement
-            }
+            if (placement != WindowPlacement.Floating) state.placement = placement
         }
     }
 
