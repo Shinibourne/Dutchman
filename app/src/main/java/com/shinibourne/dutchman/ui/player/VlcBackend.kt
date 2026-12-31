@@ -102,6 +102,11 @@ class VlcBackend(
     }
 
     override val playRequested: Boolean get() = !released && playWanted
+    override val videoRatio: Float?
+        get() = if (released) null else mediaPlayer?.currentVideoTrack?.let {
+            val dots = if (it.sarNum > 0 && it.sarDen > 0) it.sarNum.toFloat() / it.sarDen else 1f
+            if (it.width > 0 && it.height > 0) it.width * dots / it.height else null
+        }
 
     init {
         VlcWarmUp.onPlayerStarting(rendersAss)

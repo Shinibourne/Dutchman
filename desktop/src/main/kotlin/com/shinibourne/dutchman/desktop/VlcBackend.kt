@@ -66,6 +66,8 @@ internal class VlcBackend(
     @Volatile
     private var released = false
     override val playRequested: Boolean get() = playWanted && !released
+    override val videoRatio: Float?
+        get() = shape?.takeIf { it.width > 0 && it.height > 0 }?.let { it.width * it.dots / it.height }
 
     // From here on: only used on VLC's thread, unless volatile.
     private var player: EmbeddedMediaPlayer? = null

@@ -24,6 +24,9 @@ interface PlaybackBackend {
     /** True once [play] was requested and [pause] has not been called since. */
     val playRequested: Boolean
 
+    /** Width of the picture for a height of 1, or null while unknown. */
+    val videoRatio: Float?
+
     /** Called at most once per [prepare]. Never called after [release]. */
     var onFatalError: (PlaybackFailure) -> Unit
 

@@ -107,6 +107,8 @@ fun PlayerControls(
     onCast: (() -> Unit)? = null,
     /** The TV is playing and [backend] drives it: no subtitles, settings or player badge, and the cast icon is lit. */
     casting: Boolean = false,
+    /** Shrinks the video to the small floating window; its button is hidden when null. */
+    onPip: (() -> Unit)? = null,
     /** The viewer picked a track by hand: audio (true) or subtitles (false; null track = off). */
     onTrackPicked: (audio: Boolean, track: TrackInfo?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
@@ -280,6 +282,7 @@ fun PlayerControls(
                             }
                         }
                         if (transfer != null && !compact) TransferPillView(transfer)
+                        if (onPip != null) PlayerButton(44.dp, Color.Transparent, "Picture-in-picture", onPip) { PipGlyph() }
                         if (onCast != null) {
                             PlayerButton(44.dp, Color.Transparent, if (casting) "Casting" else "Cast to a TV", {
                                 touch()

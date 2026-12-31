@@ -2,9 +2,6 @@ package com.shinibourne.dutchman.ui.screens
 
 import com.shinibourne.dutchman.data.AppStores
 import androidx.compose.material3.ButtonDefaults
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
 import android.view.WindowManager
@@ -80,7 +77,12 @@ import com.shinibourne.dutchman.ui.player.ExoBackend
 import com.shinibourne.dutchman.ui.player.FailureAction
 import com.shinibourne.dutchman.ui.player.PlaybackBackend
 import com.shinibourne.dutchman.ui.player.PlayerControls
+import com.shinibourne.dutchman.ui.player.PipNotice
 import com.shinibourne.dutchman.ui.player.PlayerMode
+import com.shinibourne.dutchman.ui.player.findComponentActivity
+import com.shinibourne.dutchman.ui.player.hasPip
+import com.shinibourne.dutchman.ui.player.pipWindow
+import com.shinibourne.dutchman.ui.player.rememberInPip
 import com.shinibourne.dutchman.ui.player.PlayerTitles
 import com.shinibourne.dutchman.ui.player.TransferPills
 import com.shinibourne.dutchman.ui.player.otherBackend
@@ -121,6 +123,9 @@ fun PlayerScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentItem by rememberUpdatedState(item)
+    val inPip = rememberInPip()
+    val currentInPip by rememberUpdatedState(inPip)
+    val activity = remember(context) { context.findComponentActivity() }
     val resumeStore = AppStores.resume
     val libraryStore = AppStores.library
 
@@ -186,7 +191,9 @@ fun PlayerScreen(
     val uiScope = rememberCoroutineScope()
 
     fun startPlayback() {
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+        // The small window never counts as resumed.
+        val onScreen = if (activity?.isInPictureInPictureMode == true) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(onScreen)) {
             currentBackend.play()
         } else {
             // Backgrounded while deciding: the lifecycle observer resumes playback.
@@ -322,7 +329,11 @@ fun PlayerScreen(
             return@LaunchedEffect
         }
         val saved = resumeStore.get(playing.key)
-        if (saved != null && ResumePolicy.shouldOffer(saved)) {
+        if (saved != null && ResumePolicy.shouldOffer(saved) && currentInPip) {
+            // The small window has no room for the question.
+            handoffPositionMs = saved.positionMs
+            resumeResolved = true
+        } else if (saved != null && ResumePolicy.shouldOffer(saved)) {
             resumeOffer = saved
         } else {
             resumeResolved = true
@@ -354,7 +365,6 @@ fun PlayerScreen(
     }
 
     // Full-screen landscape for as long as the player is on screen.
-    val activity = remember(context) { context.findActivity() }
     DisposableEffect(activity, castActive) {
         val host = activity ?: return@DisposableEffect onDispose { }
         // The cast remote is laid out for portrait and landscape: the screen is left free while a TV plays.
@@ -398,20 +408,32 @@ fun PlayerScreen(
                 backendKind = BackendKind.VLC
             }
         }
+        fun resumeAfterStop() {
+            if (wasPlayingState && errorMessage == null && !formatError && engineError == null &&
+                resumeOffer == null && !castOwnsProgress
+            ) {
+                backend.play()
+            }
+            wasPlayingState = false
+        }
+        val hasPip = context.hasPip()
         val observer = LifecycleEventObserver { _, event ->
+            // Going into the small window pauses the activity but not the video. Anything else stops it right after.
+            if (event == Lifecycle.Event.ON_PAUSE && hasPip) {
+                persistPosition(backend)
+                return@LifecycleEventObserver
+            }
             when (event) {
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
                     wasPlayingState = backend.playRequested || wasPlayingState
                     backend.pause()
                     persistPosition(backend)
                 }
-                Lifecycle.Event.ON_RESUME -> {
-                    if (wasPlayingState && errorMessage == null && !formatError && engineError == null &&
-                        resumeOffer == null && !castOwnsProgress
-                    ) {
-                        backend.play()
-                    }
-                    wasPlayingState = false
+                Lifecycle.Event.ON_RESUME -> resumeAfterStop()
+                // The screen was off while the video was in the small window, which is not resumed again.
+                // Launched, so that the backend has its surface back first.
+                Lifecycle.Event.ON_START -> if (activity?.isInPictureInPictureMode == true) {
+                    uiScope.launch { resumeAfterStop() }
                 }
                 else -> {}
             }
@@ -427,6 +449,15 @@ fun PlayerScreen(
     }
 
     val blockedByError = formatError || engineError != null || errorMessage != null
+
+    val openPip = pipWindow(backend, ready = resumeResolved && !blockedByError && !castActive && !castSheetOpen)
+    val surfacePlaying by backend.isPlaying.collectAsState()
+    // A paused video in the small window must not keep the phone awake.
+    LaunchedEffect(activity, castActive, inPip, surfacePlaying) {
+        if (castActive) return@LaunchedEffect
+        val keepOn = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (inPip && !surfacePlaying) activity?.window?.clearFlags(keepOn) else activity?.window?.addFlags(keepOn)
+    }
 
     // Autoplay: read live, so turning it off in Settings mid-episode counts.
     val settingsStore = AppStores.settings
@@ -481,7 +512,7 @@ fun PlayerScreen(
                 downloadBytesPerSec = engineStatus.downloadSpeedBps,
                 debridName = engineStatus.debridName
             ),
-            enabled = !blockedByError && resumeOffer == null && (castPhase != CastSession.Phase.STARTING),
+            enabled = !inPip && !blockedByError && resumeOffer == null && (castPhase != CastSession.Phase.STARTING),
             onTrackPicked = { audio, track ->
                 if (audio) track?.let { TrackMemory.rememberAudio(trackShowKey, it) }
                 else TrackMemory.rememberSubtitle(trackShowKey, track)
@@ -505,7 +536,8 @@ fun PlayerScreen(
             } else {
                 null
             },
-            casting = false
+            casting = false,
+            onPip = openPip
         )
 
         if (castActive) {
@@ -538,11 +570,12 @@ fun PlayerScreen(
                 next = nextEpisode,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 28.dp, bottom = 124.dp),
+                    .then(if (inPip) Modifier.padding(8.dp) else Modifier.padding(end = 28.dp, bottom = 124.dp)),
                 onPlayNow = { playNext(nextEpisode) },
-                onCancel = { autoplayCancelled = true }
+                onCancel = { autoplayCancelled = true },
+                small = inPip
             )
-        } else if (nextEpisode != null && !blockedByError && resumeOffer == null && !castActive) {
+        } else if (nextEpisode != null && !blockedByError && resumeOffer == null && !castActive && !inPip) {
             NextEpisodeButton(
                 backend = backend,
                 next = nextEpisode,
@@ -561,6 +594,7 @@ fun PlayerScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurface)
+                if (inPip) return@Column
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = if (engineStatus.debrid) "Buffering…" else "Buffering ${engineStatus.bufferedPercent}%",
@@ -664,6 +698,9 @@ fun PlayerScreen(
                 }
             }
         }
+
+        // The messages above need the whole screen.
+        if (inPip && blockedByError) PipNotice("This video stopped. Open Dutchman to see why.")
     }
 
     if (castSheetOpen) {
@@ -702,15 +739,6 @@ fun PlayerScreen(
             }
         )
     }
-}
-
-private fun Context.findActivity(): Activity? {
-    var current: Context? = this
-    while (current is ContextWrapper) {
-        if (current is Activity) return current
-        current = current.baseContext
-    }
-    return null
 }
 
 private const val RESUME_SAVE_INTERVAL_MS = 10_000L

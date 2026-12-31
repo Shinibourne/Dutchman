@@ -63,7 +63,9 @@ import com.shinibourne.dutchman.data.torrent.StreamState
 import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import com.shinibourne.dutchman.service.TorrentStreamService
 import com.shinibourne.dutchman.ui.screens.StreamStartDialog
+import com.shinibourne.dutchman.ui.player.PipNotice
 import com.shinibourne.dutchman.ui.player.PlayerMode
+import com.shinibourne.dutchman.ui.player.rememberInPip
 import com.shinibourne.dutchman.ui.player.VlcWarmUp
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -328,7 +330,9 @@ fun DutchmanApp() {
         )
     }
 
-    pendingStart?.let { pending ->
+    // Dialogs do not fit in the small floating window; it says what is going on by itself (see below).
+    val inPip = rememberInPip()
+    if (!inPip) pendingStart?.let { pending ->
         MobileDataDialog(
             sizeBytes = pending.sizeBytes,
             onAccept = {
@@ -345,7 +349,7 @@ fun DutchmanApp() {
         )
     }
 
-    if (starting) {
+    if (starting && !inPip) {
         StreamStartDialog(
             status = engineStatus,
             playing = playbackItem?.let { CastText.title(it.libraryTitle, it.title, it.season, it.episode) },
@@ -454,6 +458,11 @@ fun DutchmanApp() {
         }
     }
     if (barBelow) CastMiniBar(castRemote, onOpen = openRemote, modifier = Modifier.navigationBarsPadding())
+    }
+    // Between two episodes, or when the next one needs an answer.
+    if (inPip && route != Screen.Player.route) {
+        val loading = starting && engineStatus.state != StreamState.ERROR
+        PipNotice(if (loading) null else "Open Dutchman to go on")
     }
     SnackbarHost(debridNotices, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
