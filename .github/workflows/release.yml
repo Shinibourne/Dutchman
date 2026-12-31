@@ -1,7 +1,7 @@
 name: Release
 
 # By hand: Actions > Release > Run workflow. Builds APP_VERSION (gradle.properties) signed with the release key and
-# puts the APKs in a draft release, which only becomes public when someone presses Publish.
+# puts the APKs and the PC files in a draft release, which only becomes public when someone presses Publish.
 # Pull requests that touch the build only check that the release build compiles (unsigned, nothing uploaded).
 on:
   workflow_dispatch:
@@ -17,8 +17,21 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  pc:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/pc.yml
+    with:
+      build-type: release
+    secrets: inherit
+
   release:
+    needs: pc
+    # In a pull request the PC files are left out.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write  # the draft release
@@ -90,6 +103,14 @@ jobs:
             fi
           done
 
+      - name: Get the PC files
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/download-artifact@v7
+        with:
+          pattern: dutchman-pc-*
+          path: build/pc
+          merge-multiple: true
+
       - name: Create the draft release
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -99,7 +120,8 @@ jobs:
           for ABI in arm64-v8a armeabi-v7a x86_64 universal; do
             cp "app/build/outputs/apk/release/app-$ABI-release.apk" "build/release/dutchman-$VERSION-$ABI.apk"
           done
-          (cd build/release && sha256sum *.apk > SHA256SUMS.txt)
+          cp "build/pc/dutchman-$VERSION-linux-x64.AppImage" "build/pc/dutchman-$VERSION-windows-x64.exe" build/release/
+          (cd build/release && sha256sum dutchman-* > SHA256SUMS.txt)
           # Only a draft can still be here: a published release stopped the run above.
           gh release delete "v$VERSION" --yes 2>/dev/null || true
           gh release create "v$VERSION" build/release/* \
@@ -112,6 +134,8 @@ jobs:
 
           **Which file?**
 
+          - windows-x64.exe: Windows 10 and 11
+          - linux-x64.AppImage: Linux
           - arm64-v8a: almost every phone
           - armeabi-v7a: older 32-bit phones
           - x86_64: emulators

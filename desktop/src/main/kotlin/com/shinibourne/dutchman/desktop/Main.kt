@@ -131,7 +131,7 @@ private fun setUp() {
     AppConfig.versionCode = AppConfig.version.split(".").fold(0) { code, part -> code * 100 + part.toInt() }
     AppConfig.commit = Bundled.build.getProperty("commit")
     AppLog.i("Main", "Dutchman ${AppConfig.version} for PC, commit ${AppConfig.commit}")
-    AppConfig.buildType = "PC test"
+    AppConfig.buildType = Bundled.build.getProperty("buildType")
     AppConfig.abis = listOf(if (onWindows) "windows-x64" else "linux-x64")
     AppConfig.keyCipher = PcKeyCipher
     AppConfig.cacheDir = Folders.cache

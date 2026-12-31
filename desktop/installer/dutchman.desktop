@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Dutchman
+Comment=Movies, series and anime
+Exec=Dutchman %f
+Icon=dutchman
+Terminal=false
+Categories=AudioVideo;Video;Player;
+StartupWMClass=com-shinibourne-dutchman-desktop-MainKt

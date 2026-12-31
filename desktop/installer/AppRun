@@ -1,0 +1,16 @@
+#!/bin/sh
+# Starts the app from inside its AppImage.
+HERE=$(dirname "$(readlink -f "$0")")
+
+# The torrent library needs glibc 2.38. Without it the app would fail with no word of why.
+HAS=$(getconf GNU_LIBC_VERSION 2>/dev/null | sed 's/^glibc //')
+if [ "$(printf '%s\n2.38\n' "${HAS:-0}" | sort -V | head -n 1)" != 2.38 ]; then
+    WHY="Dutchman needs a newer Linux: one with glibc 2.38 or later, such as Fedora 39, Ubuntu 24.04, Debian 13, or newer. This one has ${HAS:-another C library}."
+    echo "$WHY" >&2
+    kdialog --title Dutchman --error "$WHY" 2>/dev/null || zenity --title=Dutchman --error --text="$WHY" 2>/dev/null
+    exit 1
+fi
+
+# The app's own launcher uses the same name for another folder.
+unset APPDIR
+exec "$HERE/Dutchman/bin/Dutchman" "$@"

@@ -34,6 +34,7 @@ val buildInfo by tasks.registering(WriteProperties::class) {
     destinationFile.set(layout.buildDirectory.file("buildInfo/build.properties"))
     property("version", appVersion)
     property("commit", commit)
+    property("buildType", providers.environmentVariable("PC_BUILD_TYPE").getOrElse("PC test"))
     property("tmdbApiKey", tmdbApiKey)
 }
 

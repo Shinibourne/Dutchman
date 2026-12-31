@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.shinibourne.dutchman.AppConfig
 import com.shinibourne.dutchman.data.update.Update
 
 /** A newer version is out. The download runs in the browser. */
@@ -25,7 +26,11 @@ fun UpdateDialog(update: Update, onDownload: () -> Unit, onLater: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (update.notes.isNotEmpty()) Text(update.notes)
-                Text("It installs over this version. Your stash, history and settings stay.")
+                Text(
+                    // On Linux the app is one file that nothing installs.
+                    (if ("linux-x64" in AppConfig.abis) "Open the new file instead of this one."
+                    else "It installs over this version.") + " Your stash, history and settings stay."
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDownload) { Text("Download") } },
