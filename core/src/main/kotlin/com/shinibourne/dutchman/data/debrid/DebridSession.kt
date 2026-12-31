@@ -120,7 +120,7 @@ object DebridSession {
                 source.close()
                 throw e
             }
-            log("${hash.take(8)} ready in ${System.currentTimeMillis() - startedAt} ms")
+            log("${hash.take(8)} ready in ${System.currentTimeMillis() - startedAt} ms: ${link.fileName.substringAfterLast('/')}")
             source
         } catch (e: DebridException) {
             if (e.code != TorBoxErrors.NOT_CACHED) throw e

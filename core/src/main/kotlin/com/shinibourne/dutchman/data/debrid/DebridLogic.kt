@@ -1,5 +1,8 @@
 package com.shinibourne.dutchman.data.debrid
 
+import com.shinibourne.dutchman.data.torrent.TvEpisodeParser
+import com.shinibourne.dutchman.data.playback.PackEpisodes
+import com.shinibourne.dutchman.data.anime.AnimeNameParser
 import com.shinibourne.dutchman.data.torrent.EpisodeTarget
 import com.shinibourne.dutchman.data.torrent.FileSelector
 import com.shinibourne.dutchman.data.torrent.MagnetUri
@@ -29,14 +32,20 @@ object DebridFiles {
      * The file to play, by the same rules as the torrent engine ([FileSelector]). A file's id is taken as its torrent
      * file index; a file without an id can't be matched by [fileIdx]. Null when the wanted file is not in [files].
      *
-     * TorBox file ids are not guaranteed to be the torrent's file indexes, so [fileIdx] is only trusted for episodes,
-     * where the episode check in [FileSelector] catches a wrong pick. A movie takes its largest video file, so a
-     * mismatched index can never land on a sample or an extra.
+     * TorBox file ids are not always the torrent's file indexes, so [fileIdx] is only a hint, and only for episodes. A
+     * file it points to that names no episode is taken for a stray, such as an extra, when another file does name the
+     * wanted one. A movie takes its largest video file, so a mismatched index can never land on a sample or an extra.
      */
     fun pick(files: List<DebridFile>, fileIdx: Int?, target: EpisodeTarget?): DebridFile? {
         val entries = entries(files)
-        val index = FileSelector.select(entries, fileIdx.takeIf { target != null }, target) ?: return null
+        val hint = fileIdx?.takeIf { target != null && !(isStray(entries, it, target) && PackEpisodes.contains(entries, target)) }
+        val index = FileSelector.select(entries, hint, target) ?: return null
         return files.getOrNull(entries.indexOfFirst { it.index == index })
+    }
+
+    private fun isStray(files: List<TorrentFileEntry>, fileIdx: Int, target: EpisodeTarget): Boolean {
+        val path = files.firstOrNull { it.index == fileIdx }?.path ?: return false
+        return if (target.isTv) TvEpisodeParser.parse(path) == null else AnimeNameParser.parse(path).episodes == null
     }
 }
 
