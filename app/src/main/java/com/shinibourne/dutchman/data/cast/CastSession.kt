@@ -7,7 +7,7 @@ import android.os.PowerManager
 import com.shinibourne.dutchman.data.library.LibraryLogic
 import com.shinibourne.dutchman.data.playback.NextEpisode
 import com.shinibourne.dutchman.data.playback.PlaybackItem
-import com.shinibourne.dutchman.data.playback.ResumeEntry
+import com.shinibourne.dutchman.data.playback.resumeEntry
 import com.shinibourne.dutchman.data.playback.ResumePolicy
 import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import com.shinibourne.dutchman.data.torrent.TorrentHttpServer
@@ -558,7 +558,7 @@ object CastSession {
         val resume = AppStores.resume
         when (decision) {
             ResumePolicy.Decision.SAVE ->
-                resume.saveAsync(playing.key, ResumeEntry(positionMs, durationMs, playing.infoHash, playing.fileIdx))
+                resume.saveAsync(playing.key, resumeEntry(playing, positionMs, durationMs))
             ResumePolicy.Decision.CLEAR -> resume.clearAsync(playing.key)
             ResumePolicy.Decision.SKIP -> Unit
         }

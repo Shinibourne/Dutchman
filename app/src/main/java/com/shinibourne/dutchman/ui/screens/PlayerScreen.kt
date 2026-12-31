@@ -65,6 +65,7 @@ import com.shinibourne.dutchman.data.playback.TrackMemory
 import com.shinibourne.dutchman.data.playback.NextEpisode
 import com.shinibourne.dutchman.data.playback.PlaybackItem
 import com.shinibourne.dutchman.data.playback.ResumeEntry
+import com.shinibourne.dutchman.data.playback.resumeEntry
 import com.shinibourne.dutchman.data.library.LibraryLogic
 import com.shinibourne.dutchman.data.playback.ResumePolicy
 import com.shinibourne.dutchman.data.torrent.StreamPlan
@@ -246,7 +247,7 @@ fun PlayerScreen(
         val decision = ResumePolicy.evaluate(position, duration)
         when (decision) {
             ResumePolicy.Decision.SAVE ->
-                resumeStore.saveAsync(playing.key, ResumeEntry(position, duration, playing.infoHash, playing.fileIdx))
+                resumeStore.saveAsync(playing.key, resumeEntry(playing, position, duration))
             ResumePolicy.Decision.CLEAR -> resumeStore.clearAsync(playing.key)
             ResumePolicy.Decision.SKIP -> Unit
         }

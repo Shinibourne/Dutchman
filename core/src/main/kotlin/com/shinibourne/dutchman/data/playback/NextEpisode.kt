@@ -1,7 +1,10 @@
 package com.shinibourne.dutchman.data.playback
 
+import com.shinibourne.dutchman.data.addon.TorrentOption
+import com.shinibourne.dutchman.data.anime.AnimeNameParser
 import com.shinibourne.dutchman.data.torrent.EpisodeTarget
 import com.shinibourne.dutchman.data.torrent.FileSelector
+import com.shinibourne.dutchman.data.torrent.PlayingTorrent
 import com.shinibourne.dutchman.data.torrent.SelectedVia
 import com.shinibourne.dutchman.data.torrent.TorrentFileEntry
 
@@ -85,6 +88,40 @@ object PackEpisodes {
         val selection = FileSelector.explain(files, null, target)
         return selection.index != null &&
             (selection.via == SelectedVia.TV_MATCH || selection.via == SelectedVia.ANIME_MATCH)
+    }
+
+    /**
+     * [option], which is playing, for the [next] episode; null when its torrent doesn't have that. [torrent] says what
+     * it holds. Without it the release name decides, which a resumed title no longer has.
+     */
+    fun next(option: TorrentOption, next: NextEpisode, torrent: PlayingTorrent?): TorrentOption? {
+        val before = option.target
+        val target = before?.copy(episode = next.episode, season = next.season ?: before.season) ?: next.target
+        val same = option.copy(fileIdx = null, target = target, isPack = true)
+        if (torrent == null) return same.takeIf { option.isPack }
+        if (target.isTv) return same.takeIf { contains(torrent.files, target) }
+        val file = torrent.files.firstOrNull { it.index == torrent.index }
+            ?: return same.takeIf { contains(torrent.files, target) }
+        following(torrent.files, file, next)?.let { return same.copy(fileIdx = it.index) }
+        // A resumed anime doesn't know its season, and a pack can hold several: the file that plays does.
+        val seasoned = target.copy(season = target.season ?: AnimeNameParser.parse(file.path).season)
+        return same.copy(target = seasoned).takeIf { contains(torrent.files, seasoned) }
+    }
+
+    /** The file after [file] by its number: of the same folder, season and kind (an OVA is followed by an OVA). */
+    private fun following(files: List<TorrentFileEntry>, file: TorrentFileEntry, next: NextEpisode): TorrentFileEntry? {
+        val now = AnimeNameParser.parse(file.path)
+        val episode = now.episodes?.takeIf { it.first == it.last }?.first ?: return null
+        if (next.season != null && next.episode != episode + 1) return null
+        fun folder(path: String) = path.substringBeforeLast('/', "")
+        return files
+            .filter { FileSelector.isVideo(it.path) && !FileSelector.isPadFile(it.path) && folder(it.path) == folder(file.path) }
+            .map { it to AnimeNameParser.parse(it.path) }
+            .filter { (_, name) ->
+                name.episodes?.first == episode + 1 && name.season == now.season && name.isExtra == now.isExtra &&
+                    name.title.equals(now.title, ignoreCase = true)
+            }
+            .maxByOrNull { it.first.size }?.first
     }
 }
 
