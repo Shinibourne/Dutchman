@@ -130,7 +130,8 @@ internal fun PcPlayer(
     LaunchedEffect(item?.key) {
         val title = item ?: return@LaunchedEffect
         val saved = resumeStore.get(title.key)?.takeIf(ResumePolicy::shouldOffer)
-        if (saved != null) resumeOffer = saved else startAt = 0L
+        // The small window has no room for the question.
+        if (saved != null && !window.mini) resumeOffer = saved else startAt = saved?.positionMs ?: 0L
     }
     LaunchedEffect(backend, startAt) {
         val from = startAt ?: return@LaunchedEffect
@@ -229,15 +230,17 @@ internal fun PcPlayer(
         )
 
         val next = item?.nextEpisode
-        val corner = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 124.dp)
+        val corner = Modifier.align(Alignment.BottomEnd)
+            .then(if (window.mini) Modifier.padding(8.dp) else Modifier.padding(end = 28.dp, bottom = 124.dp))
         if (next != null && countingDown) {
-            UpNextCard(next, corner, onPlayNow = { playNext(next) }, onCancel = { autoplayCancelled = true })
-        } else if (next != null && !blocked) {
+            UpNextCard(next, corner, onPlayNow = { playNext(next) }, onCancel = { autoplayCancelled = true }, small = window.mini)
+        } else if (next != null && !blocked && !window.mini) {
             NextEpisodeButton(backend, next, corner) { playNext(next) }
         }
 
         if (waiting) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurface)
+            if (window.mini) return@Column
             if (item != null) {
                 Spacer(Modifier.height(12.dp))
                 Text(if (engine.debrid) "Buffering…" else "Buffering ${engine.bufferedPercent}%", color = MaterialTheme.colorScheme.onSurface)
