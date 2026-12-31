@@ -81,7 +81,10 @@ xdotool key Escape; sleep 2
 grep -v 'ALSA lib' app3.txt | cut -c1-300 | head -120
 if grep "Exception" app3.txt | grep -v RenderException; then exit 1; fi
 kill $PID; sleep 2
-"$APP" > app.txt 2>&1 & PID=$!; sleep 8
+"$APP" > app.txt 2>&1 & PID=$!; sleep 15
+xdotool search --name '^Dutchman$' windowmove 0 0; sleep 1; xdotool mousemove 170 640; shot remove-cross 2
+xdotool click 3; shot remove-menu 2; xdotool key Escape; sleep 1
+click 223 535; shot removed 2
 
 echo "Taking the app down the hard way: the next start must have the report"
 kill -SEGV $PID; sleep 5

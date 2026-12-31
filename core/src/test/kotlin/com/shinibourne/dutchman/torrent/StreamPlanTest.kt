@@ -418,6 +418,17 @@ class StreamPlanTest {
     }
 
     @Test
+    fun resumeStartsLoadingALittleBeforeTheEstimate() {
+        // 30 s of video.
+        assertEquals(840 * mib, StreamPlan.resumeStart(900 * mib, 2 * mib, 400, mib.toInt()))
+        // Early in the film: a third of the way back at most.
+        assertEquals(8 * mib, StreamPlan.resumeStart(12 * mib, 2 * mib, 400, mib.toInt()))
+        // Few, large pieces: a quarter of the window at most.
+        assertEquals(884 * mib, StreamPlan.resumeStart(900 * mib, 2 * mib, 8, 8 * mib.toInt()))
+        assertEquals(0L, StreamPlan.resumeStart(0, 2 * mib, 8, mib.toInt()))
+    }
+
+    @Test
     fun resumeNearTheEndIsClampedAndNotDuplicated() {
         val startup = StreamPlan.startupPieces(0, mib.toInt(), 1000 * mib, 2 * mib)
         assertTrue(StreamPlan.resumePieces(0, mib.toInt(), 1000 * mib, 1000 * mib - 1, startup).isEmpty())

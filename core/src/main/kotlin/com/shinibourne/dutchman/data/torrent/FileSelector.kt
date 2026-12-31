@@ -21,6 +21,9 @@ object FileSelector {
         "mkv", "mp4", "m4v", "avi", "mov", "wmv", "flv", "webm", "ts", "m2ts", "mpg", "mpeg"
     )
 
+    /** libtorrent writes paths the way the system does. Everything here reads them with "/", on Windows too. */
+    fun torrentPath(path: String, separator: Char = java.io.File.separatorChar): String = path.replace(separator, '/')
+
     fun extensionOf(path: String): String =
         path.substringAfterLast('/').substringAfterLast('.', "").lowercase()
 
