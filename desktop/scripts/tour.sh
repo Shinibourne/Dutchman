@@ -72,7 +72,7 @@ ffmpeg -loglevel error -f lavfi -i testsrc2=size=1920x1080:rate=24:duration=60 -
 sleep 12; xdotool search --name '^Dutchman$' windowmove 0 0; xdotool mousemove 500 400; shot own-file 2
 xdotool key s; shot own-file-subtitles 2
 where() { xdotool search --name '^Dutchman$' getwindowgeometry --shell | grep -E "WIDTH|HEIGHT|^X|^Y" | tr "\n" " "; }
-BIG=$(where); xdotool key p; sleep 3; echo "Small window: $(where)"; xdotool mousemove 1650 850; shot mini 1
+BIG=$(where); xdotool key p; sleep 3; echo "Small window: $(where)"; for M in 1600 1620 1650; do xdotool mousemove $M 880; sleep 0.2; done; shot mini 0.5
 xprop -id "$(xdotool search --name '^Dutchman$' | tail -1)" _NET_WM_STATE | grep ABOVE || { echo "::error::The small window is not on top"; exit 1; }
 xdotool key p; sleep 3; echo "Big again: $(where), was $BIG"; shot mini-left 1; [ "$(where)" = "$BIG" ] || { echo "::error::The window did not come back as it was"; exit 1; }
 xdotool key f; sleep 3; xdotool key p; sleep 3; shot mini-from-full 0; xdotool key Escape; sleep 3; shot mini-to-full 0; xdotool key Escape; sleep 3; echo "After full screen: $(where)"
