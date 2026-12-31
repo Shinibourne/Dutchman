@@ -1,15 +1,16 @@
-**New: Dutchman for PC**
-- For Windows 10 and 11, and for Linux, with the same movies, shows and anime
-- A player with full screen, subtitles, audio tracks and next episode
-- TorBox works, and a backup from your phone opens on your PC
-- Casting to a TV is still only on Android
+**Picture-in-picture**
+- Android: leave the app while a video plays and it carries on in a small window. There is also a button for it in the player
+- PC: press P or use the new button, and the video stays on top of your other apps in a small window
 
-**Episodes**
-- Resuming an episode from a pack now goes on to the next one without asking for a source
-- TorBox opens the right episode of big packs
+**Anime without the filler**
+- Filler episodes of long anime are marked
+- "Hide filler" on an anime's page takes them out of the list, for every anime
+- Next and autoplay skip them too
+
+**PC controls**
+- Space: play or pause. Left and right: 10 seconds. Up and down: volume
+- F: full screen. P: picture-in-picture. M: mute. S: subtitles. N: next episode. Esc: back
+- The full list is on [Dutchman's GitHub page](https://github.com/Shinibourne/Dutchman#pc-controls)
 
 **Also**
-- The Anime page opens at once after the first time
-- Resuming a video loads faster
-- Tablets show episodes as cards with pictures
-- "See all" for Continue the voyage and Your stash
+- The time on the Resume button is no longer cut off on phones

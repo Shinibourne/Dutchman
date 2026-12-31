@@ -3,6 +3,7 @@
 <p align="center">
   <a href="https://github.com/Shinibourne/Dutchman/releases/latest"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
+  <a href="#pc-controls">PC controls</a> ·
   <a href="#build-it-yourself">Build it</a> ·
   <a href="https://ko-fi.com/alfredojohnsonog">Support on Ko-fi</a>
 </p>
@@ -16,6 +17,8 @@ Dutchman is a free, open-source app for browsing movies, TV shows and anime and 
 - **Movies, TV, anime and Asian titles** in one place, with search and filters
 - **Plays while it downloads.** Sources show their quality, size and number of seeders
 - **Resume and next episode.** Pick up where you stopped, with optional autoplay
+- **Skip the filler.** Filler episodes of long anime are marked, and one button hides them. Next and autoplay skip them too
+- **Picture-in-picture.** Keep watching in a small window while you do something else
 - **Built-in players.** On Android ExoPlayer, with VLC for the formats it can't handle; VLC on PC
 - **Audio and subtitle tracks**, with your preferred languages picked for you
 - **Cast to a DLNA TV** from Android and use the phone as the remote. Tested on LG webOS
@@ -60,6 +63,28 @@ Only download Dutchman from this page or its [backup on GitLab](https://gitlab.c
 71:4E:4A:85:B5:01:48:B8:64:68:E8:AE:9B:1D:A0:BD:06:7A:76:E8:56:D2:57:45:D0:41:BF:08:3D:31:DE:14
 ```
 
+## PC controls
+
+While a video plays on Windows or Linux:
+
+| Key or mouse | What it does |
+|---|---|
+| **Space** or **K**, or click the video | Play or pause |
+| **←** / **→**, or **J** / **L** | Back or forward 10 seconds |
+| **↑** / **↓**, or the mouse wheel | Volume up or down |
+| **M** | Mute |
+| **F** or **F11**, or double-click | Full screen |
+| **P** | Picture-in-picture |
+| **S** | Next subtitle track, or off |
+| **N** | Next episode |
+| **Esc** | Leave picture-in-picture or full screen, then the player |
+
+Move the mouse to see the buttons. In picture-in-picture the video moves to a small window that stays on top of your other apps: drag it by its title bar, and press **P** or **Esc**, or double-click the video, to make it big again. Closing the small window closes Dutchman.
+
+Outside the player, **Esc** and the mouse's back button go back a page. To remove something from "Continue the voyage", point at it and click the **✕**.
+
+On Android, picture-in-picture starts when you leave the app while a video plays, or with the button at the top of the player.
+
 ## Good to know
 
 - **Dutchman hosts no video.** It searches public torrent indexes that this project doesn't run or control.
@@ -93,7 +118,7 @@ Dutchman is free and stays free. If you like it, you can [support its developmen
 ## Credits and licence
 
 - Movie and TV data from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB.
-- Anime data from [AniList](https://anilist.co/).
+- Anime data from [AniList](https://anilist.co/). Filler episodes as marked on [MyAnimeList](https://myanimelist.net/), read through [Tenrai](https://api.tenrai.org/).
 - Built on [libtorrent](https://www.libtorrent.org/), [libtorrent4j](https://github.com/aldenml/libtorrent4j), [VLC](https://www.videolan.org/vlc/) and [ExoPlayer](https://github.com/androidx/media). The full list is in the app, under **Settings > Open-source licences**.
 - The screenshots show *Sintel*, © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
