@@ -85,11 +85,13 @@ kill $PID; sleep 2
 xdotool search --name '^Dutchman$' windowmove 0 0; sleep 1; xdotool mousemove 170 640; shot remove-cross 2
 xdotool click 3; shot remove-menu 2; xdotool key Escape; sleep 1
 click 223 535; shot removed 2
+click 40 283; shot anime 8
 
 echo "Taking the app down the hard way: the next start must have the report"
 kill -SEGV $PID; sleep 5
 "$APP" > app2.txt 2>&1 & PID=$!
-sleep 10; cd "$XDG_DATA_HOME/dutchman/logs"
+sleep 12; xdotool search --name '^Dutchman$' windowmove 0 0; click 40 283; shot anime-saved 0.3; sleep 6; grep -h -E "AniList|AnimeHttp" app.txt app2.txt
+cd "$XDG_DATA_HOME/dutchman/logs"
 head -c 3000 dutchman.log
 grep -A3 "Java's report" dutchman-previous.log && grep -q SIGSEGV dutchman-previous.log || { echo "No crash report"; exit 1; }
 kill $PID
