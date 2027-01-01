@@ -1,16 +1,9 @@
-**Picture-in-picture**
-- Android: leave the app while a video plays and it carries on in a small window. There is also a button for it in the player
-- PC: press P or use the new button, and the video stays on top of your other apps in a small window
+**Fixes**
+- Going back to the start of a video you resumed no longer stops after a few seconds. The same goes for "Start over"
+- Casting from Android: the next episode of a pack also starts with the phone's screen off, or while you are on another page
+- The casting notification no longer shows the poster of the title before
+- The "Eng subs" filter only shows when a source has English subtitles
 
-**Anime without the filler**
-- Filler episodes of long anime are marked
-- "Hide filler" on an anime's page takes them out of the list, for every anime
-- Next and autoplay skip them too
-
-**PC controls**
-- Space: play or pause. Left and right: 10 seconds. Up and down: volume
-- F: full screen. P: picture-in-picture. M: mute. S: subtitles. N: next episode. Esc: back
-- The full list is on Dutchman's GitHub page
-
-**Also**
-- The time on the Resume button is no longer cut off on phones
+**New in 1.4**
+- Picture-in-picture on Android and PC
+- Filler episodes of anime are marked, and "Hide filler" skips them
