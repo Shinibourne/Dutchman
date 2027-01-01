@@ -4,6 +4,7 @@
   <a href="https://github.com/Shinibourne/Dutchman/releases/latest"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#pc-controls">PC controls</a> ·
+  <a href="#transfer-between-devices">Transfer</a> ·
   <a href="#build-it-yourself">Build it</a> ·
   <a href="https://ko-fi.com/alfredojohnsonog">Support on Ko-fi</a>
 </p>
@@ -23,7 +24,8 @@ Dutchman is a free, open-source app for browsing movies, TV shows and anime and 
 - **Audio and subtitle tracks**, with your preferred languages picked for you
 - **Cast to a DLNA TV** from Android and use the phone as the remote. Tested on LG webOS
 - **TorBox and Premiumize** support, if you have an account (Premiumize is untested)
-- **Stash and history** kept on your device, with backup and restore. A backup from your phone also opens on your PC
+- **Stash and history** kept on your device, with backup and restore
+- **Transfer over Wi-Fi.** A 4-digit code brings your stash and history together on your phone and PC. No account, no server
 - **Mobile data warning**, so a movie doesn't use up your plan
 
 No ads and no sign-up.
@@ -84,6 +86,20 @@ Move the mouse to see the buttons. In picture-in-picture the video moves to a sm
 Outside the player, **Esc** and the mouse's back button go back a page. To remove something from "Continue the voyage", point at it and click the **✕**.
 
 On Android, picture-in-picture starts when you leave the app while a video plays, or with the button at the top of the player.
+
+## Transfer between devices
+
+Your stash, history and resume positions can go from one device to another, between any mix of Android, Windows and Linux:
+
+1. Connect both devices to the same Wi-Fi or home network and open **Settings** in Dutchman on each.
+2. On one, choose **Show a code** under **Transfer**.
+3. On the other, choose **Enter a code** and type it.
+
+It works both ways at once: each device gets what the other has, and nothing is removed. Where both have the same title, the one you watched last counts.
+
+The data is encrypted and goes straight from one device to the other. A code works for 5 minutes, and three wrong tries replace it. TorBox and Premiumize keys are not sent.
+
+If a PC shows the code and the other device can't find it, allow Dutchman in the PC's firewall, or show the code on the phone instead. For devices in different places, use **Export backup** and **Import backup**.
 
 ## Good to know
 
