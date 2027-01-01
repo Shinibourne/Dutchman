@@ -39,6 +39,9 @@ class DutchmanApplication : Application(), SingletonImageLoader.Factory {
         AppConfig.filesDir = filesDir
         AppConfig.versionCode = BuildConfig.VERSION_CODE
         AppConfig.buildType = BuildConfig.BUILD_TYPE
+        // The name the owner sees in Android's settings; "device_name" is Settings.Global.DEVICE_NAME, from Android 7.1.
+        AppConfig.deviceName = runCatching { android.provider.Settings.Global.getString(contentResolver, "device_name") }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL
         AppConfig.commit = BuildConfig.GIT_SHA
         AppConfig.openAsset = { assets.open(it) }
         AppConfig.askBeforeStreaming = { MobileData.shouldAsk(this) }

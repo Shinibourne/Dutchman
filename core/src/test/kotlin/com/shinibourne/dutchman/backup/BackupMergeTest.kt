@@ -73,6 +73,28 @@ class BackupMergeTest {
         assertEquals(listOf(4, 3, 2, 1), merged.map { it.id })
     }
 
+    // --- resume positions ---
+
+    @Test
+    fun thePositionOfWhereItWasWatchedLastCounts() {
+        val here = LibraryDocument(emptyList(), listOf(history(1, 100), history(2, 900)))
+        val there = backup(
+            history = listOf(history(1, 500), history(2, 800)),
+            resume = mapOf("1" to resume(50_000), "2" to resume(50_000), "3" to resume(50_000))
+        )
+        val merged = BackupMerge.merge(here, mapOf("1" to resume(10_000), "2" to resume(10_000)), there)
+        assertEquals(listOf(50_000L, 10_000L, 50_000L), listOf("1", "2", "3").map { merged.resume.getValue(it).positionMs })
+    }
+
+    @Test
+    fun anEpisodeHasTheKeyItIsSavedUnder() {
+        fun key(kind: LibraryKind, season: Int?, episode: Int?) = history(7, 1, kind).copy(season = season, episode = episode).resumeKey
+        assertEquals("7", key(LibraryKind.MOVIE, null, null))
+        assertEquals("7:2:5", key(LibraryKind.TV, 2, 5))
+        assertEquals("anilist:7:5", key(LibraryKind.ANIME, null, 5))
+        assertEquals("anilist:7", key(LibraryKind.ANIME, null, null))
+    }
+
     // --- history ---
 
     @Test
