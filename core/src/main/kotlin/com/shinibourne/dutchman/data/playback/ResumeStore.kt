@@ -27,15 +27,16 @@ class ResumeStore(private val dataStore: DataStore<Preferences>) {
     suspend fun snapshot(): Map<String, ResumeEntry> = entries.first()
 
     /**
-     * Backup import: adds the entries whose key is missing and keeps every existing one. Returns how many were added.
+     * Backup import: adds the entries whose key is missing and keeps every existing one that is not in [watchedLater].
+     * Returns how many were added or changed.
      */
-    suspend fun mergeBackup(incoming: Map<String, ResumeEntry>): Int {
+    suspend fun mergeBackup(incoming: Map<String, ResumeEntry>, watchedLater: Set<String>): Int {
         var added = 0
         dataStore.edit { prefs ->
             val local = readEntries(prefs)
-            val merged = BackupMerge.mergeResume(local, incoming)
+            val merged = BackupMerge.mergeResume(local, incoming, watchedLater)
             for ((key, entry) in merged) {
-                if (key in local) continue
+                if (local[key] == entry) continue
                 prefs[prefKey(key)] = entry.encode()
                 added++
             }

@@ -5,11 +5,10 @@ import com.shinibourne.dutchman.ui.PickedFile
 import com.shinibourne.dutchman.data.AppStores
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shinibourne.dutchman.data.backup.Backup
 import com.shinibourne.dutchman.data.backup.BackupCodec
-import com.shinibourne.dutchman.data.backup.BackupDocument
 import com.shinibourne.dutchman.data.backup.BackupFormat
 import com.shinibourne.dutchman.data.backup.BackupParseResult
-import com.shinibourne.dutchman.data.backup.ImportCounts
 import com.shinibourne.dutchman.data.logs.LogFile
 import com.shinibourne.dutchman.data.settings.AppLanguage
 import com.shinibourne.dutchman.data.settings.CacheStorage
@@ -175,9 +174,7 @@ class SettingsViewModel : ViewModel() {
         viewModelScope.launch {
             val message = withContext(Dispatchers.IO) {
                 try {
-                    val lists = library.snapshot()
-                    val document = BackupDocument(System.currentTimeMillis(), lists.stash, lists.history, resume.snapshot())
-                    val bytes = BackupCodec.encode(document).toByteArray(Charsets.UTF_8)
+                    val bytes = BackupCodec.encode(Backup.snapshot()).toByteArray(Charsets.UTF_8)
                     file.write().use { it.write(bytes) }
                     "Backup exported"
                 } catch (e: Exception) {
@@ -197,11 +194,7 @@ class SettingsViewModel : ViewModel() {
                     when (val parsed = if (raw == null) null else BackupCodec.decode(raw)) {
                         null -> BackupFormat.MESSAGE_TOO_LARGE
                         is BackupParseResult.Rejected -> parsed.message
-                        is BackupParseResult.Ok -> {
-                            val merged = library.mergeBackup(parsed.document)
-                            val positions = resume.mergeBackup(parsed.document.resume)
-                            ImportCounts(merged.bookmarks, merged.titles, positions).summary
-                        }
+                        is BackupParseResult.Ok -> Backup.merge(parsed.document).summary
                     }
                 } catch (e: Exception) {
                     "Import failed: ${e.message ?: e.javaClass.simpleName}"

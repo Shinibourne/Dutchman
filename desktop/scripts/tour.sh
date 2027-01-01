@@ -104,6 +104,8 @@ click 223 535; shot removed 2
 click 40 283; shot anime 8
 xdotool search --name '^Dutchman$' windowsize 1910 1040; sleep 2; click 1820 63; sleep 2; xdotool type --delay 60 naruto; shot naruto-search 7; click 90 290; shot naruto 14; grep -h Filler app.txt
 
+xdotool key Escape; sleep 1; xdotool key Escape; sleep 1; click 1868 63; sleep 2; xdotool mousemove 900 700; xdotool click --repeat 12 --delay 120 5; shot settings-transfer 2
+
 echo "Taking the app down the hard way: the next start must have the report"
 kill -SEGV $PID; sleep 5
 "$APP" > app2.txt 2>&1 & PID=$!

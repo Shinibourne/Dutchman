@@ -7,7 +7,13 @@ import com.shinibourne.dutchman.data.library.StashEntry
 import com.shinibourne.dutchman.data.playback.ResumeEntry
 
 /** The merged stash and history, and how many entries of each the import added or replaced. */
-data class LibraryMerge(val library: LibraryDocument, val bookmarks: Int, val titles: Int)
+data class LibraryMerge(
+    val library: LibraryDocument,
+    val bookmarks: Int,
+    val titles: Int,
+    /** What was watched later on the other side, as resume keys: its position counts there. */
+    val watchedLater: Set<String> = emptySet()
+)
 
 /** What the stores hold after an import, and what it changed. */
 data class MergeResult(
@@ -36,9 +42,18 @@ object BackupMerge {
             .sortedByDescending { it.updatedAt }
             .take(cap)
 
-    /** Adds the keys the device lacks; where both sides have a key, the local entry stays. */
-    fun mergeResume(local: Map<String, ResumeEntry>, incoming: Map<String, ResumeEntry>): Map<String, ResumeEntry> =
-        incoming + local
+    /** Adds the keys the device lacks; where both sides have a key, the local entry stays unless it is in [watchedLater]. */
+    fun mergeResume(
+        local: Map<String, ResumeEntry>,
+        incoming: Map<String, ResumeEntry>,
+        watchedLater: Set<String> = emptySet()
+    ): Map<String, ResumeEntry> = incoming + local + incoming.filterKeys { it in watchedLater }
+
+    /** Resume entries carry no date, but the history says when each title was last watched, and which episode. */
+    fun watchedLater(local: List<HistoryEntry>, incoming: List<HistoryEntry>): Set<String> {
+        val here = local.associateBy { it.kind to it.id }
+        return incoming.filter { it.updatedAt > (here[it.kind to it.id]?.updatedAt ?: 0L) }.mapTo(HashSet()) { it.resumeKey }
+    }
 
     /**
      * The stash and history after the import. The counts are the entries that are new or replaced a local one; an
@@ -50,14 +65,15 @@ object BackupMerge {
         return LibraryMerge(
             library = LibraryDocument(stash, history),
             bookmarks = stash.count { it !in local.stash },
-            titles = history.count { it !in local.history }
+            titles = history.count { it !in local.history },
+            watchedLater = watchedLater(local.history, incoming.history)
         )
     }
 
     /** Both parts together: the library and resume results, with the counts the user is shown. */
     fun merge(local: LibraryDocument, localResume: Map<String, ResumeEntry>, incoming: BackupDocument): MergeResult {
         val library = mergeLibrary(local, incoming)
-        val resume = mergeResume(localResume, incoming.resume)
+        val resume = mergeResume(localResume, incoming.resume, library.watchedLater)
         val positions = resume.keys.count { it !in localResume }
         return MergeResult(library.library, resume, ImportCounts(library.bookmarks, library.titles, positions))
     }

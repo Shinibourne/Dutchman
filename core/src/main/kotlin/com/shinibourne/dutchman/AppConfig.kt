@@ -28,6 +28,10 @@ object AppConfig {
     @Volatile
     var buildType: String = ""
 
+    /** What the other device calls this one in a transfer: "Redmi 15C". */
+    @Volatile
+    var deviceName: String = "Dutchman"
+
     /** The commit it was built from. */
     @Volatile
     var commit: String = ""

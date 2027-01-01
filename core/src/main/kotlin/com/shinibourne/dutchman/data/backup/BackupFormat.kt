@@ -35,6 +35,17 @@ sealed interface BackupParseResult {
 /** What an import changed locally; [summary] is the text shown afterwards. */
 data class ImportCounts(val bookmarks: Int, val titles: Int, val positions: Int) {
     val summary: String get() = "Imported $bookmarks bookmarks, $titles titles, $positions positions"
+
+    /** The same after a transfer. */
+    val transferred: String
+        get() {
+            val parts = listOfNotNull(
+                bookmarks.takeIf { it > 0 }?.let { "$it for your stash" },
+                titles.takeIf { it > 0 }?.let { "$it in Continue the voyage" },
+                positions.takeIf { it > 0 }?.let { if (it == 1) "1 resume position" else "$it resume positions" }
+            )
+            return if (parts.isEmpty()) "Nothing new for this device." else "New here: ${parts.joinToString(", ")}."
+        }
 }
 
 object BackupFormat {

@@ -27,6 +27,14 @@ data class HistoryEntry(
     val durationMs: Long,
     val updatedAt: Long
 ) {
+    /** The key its resume position is kept under; see `PlaybackItem.key`. */
+    val resumeKey: String
+        get() = when (kind) {
+            LibraryKind.ANIME -> listOfNotNull("anilist", id, episode).joinToString(":")
+            LibraryKind.TV -> "$id:$season:$episode"
+            LibraryKind.MOVIE -> id.toString()
+        }
+
     /** 0..1; 0 when the duration is unknown. */
     val progress: Float
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f

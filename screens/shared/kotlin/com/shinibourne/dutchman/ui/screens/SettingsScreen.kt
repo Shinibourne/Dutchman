@@ -69,6 +69,7 @@ import com.shinibourne.dutchman.data.settings.QualityPreference
 import com.shinibourne.dutchman.data.settings.SubtitleChoice
 import com.shinibourne.dutchman.data.settings.CacheStorage
 import com.shinibourne.dutchman.presentation.viewmodel.SettingsViewModel
+import com.shinibourne.dutchman.presentation.viewmodel.TransferViewModel
 import com.shinibourne.dutchman.ui.player.PlayerMode
 import com.shinibourne.dutchman.ui.theme.ErrorRed
 
@@ -92,6 +93,7 @@ private val PlayerChoices = listOf(
 /** "Captain's quarters". Only rows that work today. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: SettingsViewModel = viewModel { SettingsViewModel() }) {
+    val transfer = viewModel { TransferViewModel() }
     val quality by viewModel.preferredQuality.collectAsState()
     val languages by viewModel.languages.collectAsState()
     val warnOnMobileData by viewModel.warnOnMobileData.collectAsState()
@@ -184,6 +186,16 @@ fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: Settin
                 )
             }
 
+            Section("Transfer") {
+                SettingsRow(title = "Show a code", onClick = transfer::showCode)
+                RowDivider()
+                SettingsRow(title = "Enter a code", onClick = transfer::enterCode)
+                Note(
+                    "Brings your stash, history and resume positions together on two devices on the same Wi-Fi. " +
+                        "Nothing is removed, and debrid keys stay where they are."
+                )
+            }
+
             Section("Backup") {
                 SettingsRow(
                     title = "Export backup",
@@ -245,6 +257,8 @@ fun SettingsScreen(onBack: () -> Unit, onLicences: () -> Unit, viewModel: Settin
             }
         }
     }
+
+    TransferDialogs(transfer)
 
     when (picker) {
         Picker.QUALITY -> ChoiceSheet(
