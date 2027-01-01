@@ -731,6 +731,7 @@ fun PlayerScreen(
             dismissButton = {
                 TextButton(onClick = {
                     item?.let { resumeStore.clearAsync(it.key) }
+                    TorrentEngine.jumpedTo(0L, 0L) // it was fetching at the resume position
                     resumeOffer = null
                     resumeResolved = true
                 }) {
