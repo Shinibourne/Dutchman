@@ -33,6 +33,7 @@ import com.shinibourne.dutchman.data.cast.CastNotificationActions
 import com.shinibourne.dutchman.data.cast.CastPlaybackState
 import com.shinibourne.dutchman.data.cast.CastSession
 import com.shinibourne.dutchman.data.cast.CastTransportState
+import com.shinibourne.dutchman.data.logs.AppLog
 import com.shinibourne.dutchman.data.torrent.EpisodeTarget
 import com.shinibourne.dutchman.data.torrent.StreamState
 import com.shinibourne.dutchman.data.torrent.StreamStatus
@@ -86,7 +87,9 @@ class TorrentStreamService : Service() {
         createChannel()
         // A next episode starts through here while a TV plays: keep the cast notification instead of the stream one.
         val initial = castView?.let { buildCastNotification(it) } ?: buildNotification(TorrentEngine.status.value)
-        if (Build.VERSION.SDK_INT >= 29) {
+        if (intent?.getBooleanExtra(EXTRA_ALREADY_RUNNING, false) == true) {
+            post(initial)
+        } else if (Build.VERSION.SDK_INT >= 29) {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
             startForeground(NOTIFICATION_ID, initial)
@@ -286,7 +289,8 @@ class TorrentStreamService : Service() {
             val media = CastSession.media.value
             val device = CastSession.device.value
             if (media != null && device != null) {
-                publishMetadata(CastView(device, media, state.state == CastTransportState.PLAYING, art.value?.second))
+                val poster = art.value?.takeIf { it.first == media.posterUrl }?.second
+                publishMetadata(CastView(device, media, state.state == CastTransportState.PLAYING, poster))
             }
         }
     }
@@ -398,6 +402,7 @@ class TorrentStreamService : Service() {
         private const val EXTRA_TARGET_EPISODE = "targetEpisode"
         private const val EXTRA_TARGET_SEASON = "targetSeason"
         private const val EXTRA_TARGET_TV = "targetTv"
+        private const val EXTRA_ALREADY_RUNNING = "alreadyRunning"
 
         /** Resets engine status synchronously, then starts the foreground service. */
         fun start(
@@ -417,6 +422,15 @@ class TorrentStreamService : Service() {
                 .putExtra(EXTRA_TARGET_EPISODE, option.target?.episode ?: -1)
                 .putExtra(EXTRA_TARGET_SEASON, option.target?.season ?: -1)
                 .putExtra(EXTRA_TARGET_TV, option.target?.isTv == true)
+            // The next episode for the TV, with the phone's screen off: Android refuses a new foreground service then, but
+            // the one that is casting may be given more to do.
+            if (CastSession.phase.value == CastSession.Phase.CASTING) {
+                try {
+                    if (context.startService(Intent(intent).putExtra(EXTRA_ALREADY_RUNNING, true)) != null) return
+                } catch (e: IllegalStateException) {
+                    AppLog.w("StreamService", "Not reachable: ${e.message}")
+                }
+            }
             try {
                 androidx.core.content.ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {

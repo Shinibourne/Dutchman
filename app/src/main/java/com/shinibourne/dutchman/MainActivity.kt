@@ -14,6 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.shinibourne.dutchman.data.cast.CastLog
 import com.shinibourne.dutchman.data.cast.CastSession
 import com.shinibourne.dutchman.data.cast.CastText
 import com.shinibourne.dutchman.data.cast.MiniBarPolicy
@@ -24,6 +25,7 @@ import com.shinibourne.dutchman.data.network.MobileData
 import com.shinibourne.dutchman.data.settings.LanguagePrefs
 import com.shinibourne.dutchman.ui.screens.MobileDataDialog
 import com.shinibourne.dutchman.ui.screens.playedFileSize
+import com.shinibourne.dutchman.data.playback.AutoplayPolicy
 import com.shinibourne.dutchman.data.playback.NextEpisode
 import com.shinibourne.dutchman.presentation.viewmodel.CastRemoteViewModel
 import com.shinibourne.dutchman.ui.player.CastMiniBar
@@ -50,6 +52,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import com.shinibourne.dutchman.data.addon.TorrentOption
 import com.shinibourne.dutchman.data.device.DeviceCodecSupport
@@ -90,8 +93,12 @@ import com.shinibourne.dutchman.ui.navigation.titlePages
 import com.shinibourne.dutchman.ui.screens.PlayerScreen
 import com.shinibourne.dutchman.ui.theme.DutchmanTheme
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -152,6 +159,8 @@ fun DutchmanApp() {
     var playerStartPositionMs by remember { mutableLongStateOf(0L) }
     val openRemote: () -> Unit = { navController.navigate(Screen.CastRemote.route) { launchSingleTop = true } }
     var startJob by remember { mutableStateOf<Job?>(null) }
+    // The TV went on to the next episode by itself: whatever the viewer is looking at on the phone stays.
+    var nextByItself by remember { mutableStateOf(false) }
 
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -207,6 +216,7 @@ fun DutchmanApp() {
 
     val cancelStream: () -> Unit = {
         starting = false
+        nextByItself = false
         startJob?.cancel()
         TorrentStreamService.stop(context)
     }
@@ -230,9 +240,13 @@ fun DutchmanApp() {
         }
     }
 
-    LaunchedEffect(starting, engineStatus.state, engineStatus.streamUrl) {
-        val url = engineStatus.streamUrl
-        if (starting && engineStatus.state == StreamState.READY && url != null) {
+    // Not keyed on what it waits for: nothing is recomposed while the screen is off, and the TV's next episode must
+    // still start.
+    LaunchedEffect(Unit) {
+        snapshotFlow { engineStatus.streamUrl.takeIf { starting && engineStatus.state == StreamState.READY } }.collect { ready ->
+            val url = ready ?: return@collect
+            val quiet = nextByItself
+            nextByItself = false
             starting = false
             startedDirectly = directResume != null
             directResume = null
@@ -240,7 +254,7 @@ fun DutchmanApp() {
             if (next != null && CastSession.phase.value == CastSession.Phase.CASTING) {
                 // The TV is playing: the stream goes to it (same session, no disconnect) and the remote stays up.
                 CastSession.loadNext(next, CastText.title(next.libraryTitle, next.title, next.season, next.episode))
-                if (!MiniBarPolicy.remoteOnScreen(navController.currentDestination?.route)) openRemote()
+                if (!quiet && !MiniBarPolicy.remoteOnScreen(navController.currentDestination?.route)) openRemote()
             } else {
                 playerStartPositionMs = 0L
                 navController.navigate(Screen.Player.createRoute(url))
@@ -303,6 +317,26 @@ fun DutchmanApp() {
         }
     }
 
+    // Autoplay on the TV. Here rather than on the remote, so that it also runs behind other screens and with the phone's
+    // screen off.
+    LaunchedEffect(Unit) {
+        castRemote.state.map { it.next.takeIf { _ -> it.countingDown } }.distinctUntilChanged().collectLatest { next ->
+            if (next == null) return@collectLatest
+            delay(AutoplayPolicy.COUNTDOWN_SECONDS * 1_000L)
+            val entry = navController.currentBackStackEntry ?: return@collectLatest
+            val here = entry.destination.route
+            val remote = MiniBarPolicy.remoteOnScreen(here)
+            // Picking a source needs the viewer: only where the remote was in front of them anyway.
+            if (!remote && currentPlay?.let { StreamStarter.nextInPack(it.option, next) } == null) {
+                CastLog.i("The next episode needs a source; waiting for the viewer")
+                return@collectLatest
+            }
+            CastLog.i("Autoplay: the next episode for the TV")
+            nextByItself = !remote
+            playNextEpisode(next, entry, hostIsPlayer = here == Screen.Player.route, leave = { navController.popFrom(entry) })
+        }
+    }
+
     val debridNotices = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
         DebridSession.notices.collect { debridNotices.showSnackbar(it, duration = SnackbarDuration.Long) }
@@ -349,7 +383,7 @@ fun DutchmanApp() {
         )
     }
 
-    if (starting && !inPip) {
+    if (starting && !inPip && (!nextByItself || engineStatus.state == StreamState.ERROR)) {
         StreamStartDialog(
             status = engineStatus,
             playing = playbackItem?.let { CastText.title(it.libraryTitle, it.title, it.season, it.episode) },
