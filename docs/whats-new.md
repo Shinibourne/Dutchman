@@ -1,9 +1,7 @@
-**Fixes**
-- Going back to the start of a video you resumed no longer stops after a few seconds. The same goes for "Start over"
-- Casting from Android: the next episode of a pack also starts with the phone's screen off, or while you are on another page
-- The casting notification no longer shows the poster of the title before
-- The "Eng subs" filter only shows when a source has English subtitles
+**Transfer between your devices**
+- Settings has a new Transfer section: show a code on one device, enter it on the other, and both have your whole stash, history and resume positions
+- Works between Android, Windows and Linux on the same Wi-Fi. No account and no server, and nothing is removed
+- Both devices need version 1.5.0
 
-**New in 1.4**
-- Picture-in-picture on Android and PC
-- Filler episodes of anime are marked, and "Hide filler" skips them
+**Also**
+- Importing a backup now keeps the position from where you watched last, not always the one on this device
