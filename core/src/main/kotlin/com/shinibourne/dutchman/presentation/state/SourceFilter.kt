@@ -14,8 +14,8 @@ enum class SourceFilter(val label: String, private val matches: (SourceItem) -> 
     fun apply(items: List<SourceItem>): List<SourceItem> = items.filter(matches)
 
     companion object {
-        /** The chips to offer: [INSTANT] only when something is cached. */
+        /** The chips to offer: [INSTANT] only when something is cached, [ENG_SUBS] only when a source says it has them. */
         fun available(items: List<SourceItem>): List<SourceFilter> =
-            entries.filter { it != INSTANT || items.any(SourceItem::cached) }
+            entries.filter { it !in setOf(INSTANT, ENG_SUBS) || items.any(it.matches) }
     }
 }

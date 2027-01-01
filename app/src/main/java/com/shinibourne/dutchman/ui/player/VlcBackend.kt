@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.ui.player
 
+import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -176,6 +177,7 @@ class VlcBackend(
         val player = mediaPlayer ?: return
         val target = positionMs.coerceAtLeast(0L)
         _position.value = target
+        TorrentEngine.jumpedTo(target, _duration.value)
         if (surfaceLost) return // play() opens the stream there
         val seekable = isSeekableNow(player)
         when (VlcSeekPolicy.evaluate(seekable, target, lastTimeMs = null, elapsedMs = 0L)) {

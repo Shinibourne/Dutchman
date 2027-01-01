@@ -1,5 +1,6 @@
 package com.shinibourne.dutchman.debrid
 
+import com.shinibourne.dutchman.data.anime.NekoBtSource
 import com.shinibourne.dutchman.data.addon.TorrentOption
 import com.shinibourne.dutchman.presentation.state.SourceFilter
 import com.shinibourne.dutchman.presentation.state.SourceItem
@@ -26,7 +27,13 @@ class DebridSortTest {
         assertFalse(SourceFilter.INSTANT in SourceFilter.available(items))
         val cached = SourceItems.withDebrid(items, setOf("a" to null))
         assertEquals(cached, SourceFilter.INSTANT.apply(cached))
-        assertEquals(SourceFilter.entries.toList(), SourceFilter.available(cached))
+        assertEquals(SourceFilter.entries - SourceFilter.ENG_SUBS, SourceFilter.available(cached))
+    }
+
+    @Test fun engSubsChipOnlyWhenASourceSaysSo() {
+        val items = listOf(item("a"), item("b", true, NekoBtSource.ENGLISH_SUBS_CHIP))
+        assertFalse(SourceFilter.ENG_SUBS in SourceFilter.available(items.take(1)))
+        assertEquals(SourceFilter.entries - SourceFilter.INSTANT, SourceFilter.available(items))
     }
 
     @Test fun pill() {

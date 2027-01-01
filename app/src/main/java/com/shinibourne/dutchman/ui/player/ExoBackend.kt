@@ -2,6 +2,7 @@
 
 package com.shinibourne.dutchman.ui.player
 
+import com.shinibourne.dutchman.data.torrent.TorrentEngine
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -143,6 +144,7 @@ class ExoBackend(
 
     override fun seekTo(positionMs: Long) {
         if (released) return
+        TorrentEngine.jumpedTo(positionMs, _duration.value)
         exo.seekTo(positionMs.coerceAtLeast(0L))
         publishProgress()
     }

@@ -41,6 +41,7 @@ sleep 5; xdotool mousemove 900 500; shot film-playing 1
 xdotool key Right; sleep 1; xdotool key Right; shot film-skipped 8
 xdotool key f; shot film-full-screen 4
 xdotool key Escape; sleep 2; xdotool mousemove 800 600; shot film-window 1; xdotool mousemove 1852 1009; sleep 1; xdotool click 1; shot film-full-by-button 3; xdotool key Escape; sleep 2
+for X in 800 830 860; do xdotool mousemove $X 600; sleep 0.2; done; click 960 969; shot film-middle 40
 xdotool key Escape; shot film-left 3
 xdotool key Escape; sleep 1; xdotool key Escape; sleep 1; xdotool key Escape; shot continue 3
 grep -v 'ALSA lib' app.txt | cut -c1-300 | head -150
@@ -89,6 +90,9 @@ click 170 640; shot continue-details 9
 click 190 463; for _ in $(seq 1 30); do sleep 2; grep -q "State READY" app3.txt && break; done; shot resume-question 4
 # The gold ring is on nothing yet: Enter does nothing, the button does.
 click 760 440; shot resumed 8
+# Back to the start: only its first seconds are there, the rest must be fetched before they run out.
+for X in 400 420 440; do xdotool mousemove $X 600; sleep 0.2; done; click 30 710; shot jumped-to-start 3; sleep 15; shot jumped-later 0; sleep 10; shot jumped-last 0
+grep -hE "Back at the start|Seek to piece|Seek target|State STALLED" app3.txt | tail -8
 xdotool key Escape; sleep 2
 grep -v 'ALSA lib' app3.txt | cut -c1-300 | head -120
 if grep "Exception" app3.txt | grep -vE "RenderException|WARN Update"; then exit 1; fi
